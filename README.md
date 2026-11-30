@@ -44,6 +44,11 @@ Everything is stored in the browser (IndexedDB) on the device you use. Use **Cam
 - Use **Show on TV** on places, NPCs, items, notes or a session recap to put that text on screen. Secrets and DM notes never go to the TV.
 - Your DM window keeps everything else private. The TV window updates live because both windows share the same browser storage.
 
+**Walls and line of sight**
+- In a scene's settings, set Fog of war to **Line of sight**. Fog lifts around PC tokens as they move, and walls and closed doors block their view. Areas they've already seen stay dimly visible; monsters there disappear until a PC can see them again.
+- Use the wall tool to draw walls and doors over an uploaded map, or erase them. Click a door to open or close it. Walls drawn in the Map Maker (which now has doors too) work the same way.
+- You can set how far PCs can see, or turn the limit off.
+
 **Map Maker**
 - Paint 9 terrain types, drop 12 kinds of props, and draw walls along grid lines.
 - Undo, resize the map, and download it as a PNG.

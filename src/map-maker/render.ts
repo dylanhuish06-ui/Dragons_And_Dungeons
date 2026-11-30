@@ -125,6 +125,15 @@ export function renderMaker(data: MakerData, cell = 70, opts: { grid?: boolean }
   for (const s of data.stamps) drawStamp(ctx, s.kind, (s.x + 0.5) * cell, (s.y + 0.5) * cell, cell);
   ctx.lineCap = 'round';
   for (const w of data.walls) {
+    if (w.door) {
+      ctx.strokeStyle = '#3d220e'; ctx.lineWidth = Math.max(6, cell / 5);
+      if (w.open) ctx.setLineDash([cell / 8, cell / 8]);
+      ctx.beginPath(); ctx.moveTo(w.x1 * cell, w.y1 * cell); ctx.lineTo(w.x2 * cell, w.y2 * cell); ctx.stroke();
+      ctx.strokeStyle = w.open ? '#a77b4f' : '#8b5a2b'; ctx.lineWidth = Math.max(4, cell / 8);
+      ctx.beginPath(); ctx.moveTo(w.x1 * cell, w.y1 * cell); ctx.lineTo(w.x2 * cell, w.y2 * cell); ctx.stroke();
+      ctx.setLineDash([]);
+      continue;
+    }
     ctx.strokeStyle = '#1f1a17'; ctx.lineWidth = Math.max(4, cell / 7);
     ctx.beginPath(); ctx.moveTo(w.x1 * cell, w.y1 * cell); ctx.lineTo(w.x2 * cell, w.y2 * cell); ctx.stroke();
     ctx.strokeStyle = '#57534e'; ctx.lineWidth = Math.max(2, cell / 14);

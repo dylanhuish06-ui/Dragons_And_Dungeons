@@ -9,6 +9,7 @@ import { initiativeOrder } from '../battle-map/combat';
 import { BrandMark, Icon } from '../shared/icons';
 import { DEFAULT_TV } from './tv';
 import type { Token } from '../data/types';
+import { playersSee } from '../battle-map/vision';
 
 function healthWord(t: Token): string {
   if (t.hp <= 0) return 'Down';
@@ -54,8 +55,7 @@ export function TvView() {
   const tokens = scene ? (snap?.tokens ?? []).filter((t) => t.sceneId === scene.id) : [];
   const order = initiativeOrder(tokens);
   const active = scene?.combatActive ? order[scene.turnIndex] : undefined;
-  const revealed = new Set(scene?.fog.revealed ?? []);
-  const visible = (t: Token) => !t.hidden && (!scene?.fog.enabled || revealed.has(`${t.x},${t.y}`));
+  const visible = (t: Token) => !!scene && playersSee(scene, t);
   const strip = order.filter((t) => visible(t) && t.initiative !== null);
 
   return (

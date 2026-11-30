@@ -1,11 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { create, patch, remove } from '../data/db';
 import type { Snapshot } from '../data/campaignData';
 import type { MapRecord, Scene, TemplateShape } from '../data/types';
 import { useApp } from '../store';
 import { useElementSize } from '../shared/hooks';
 import { Btn, ConfirmBtn, Empty, Field, Modal, NumInput, RefSelect, TextInput, Toggle, pickFile } from '../shared/ui';
-import { MapCanvas, type Tool } from './MapCanvas';
+import { MapCanvas, type Tool, type WallMode } from './MapCanvas';
+import { computeVisible, gridDims, wallsOf } from './vision';
+import { Select } from '../shared/ui';
 import { AddPanel, DicePanel, InitiativePanel, LogPanel, TemplatePanel, TokenPanel } from './panels';
 import { initiativeOrder } from './combat';
 import { Icon, type IconName } from '../shared/icons';
@@ -80,6 +82,8 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
   const [fit, setFit] = useState(0);
   const [settings, setSettings] = useState(false);
   const [tvOpen, setTvOpen] = useState(false);
+  const [wallMode, setWallMode] = useState<WallMode>('wall');
+  useVisionFog(scene, snap);
   const viewRect = useRef<ViewRect | null>(null);
   const tv = { ...DEFAULT_TV, ...snap.campaigns[0].tv };
   const onTv = tv.sceneId === scene.id;
@@ -92,7 +96,8 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
   const select = (id: string) => { setSelectedId(id); if (id) setPanel('token'); };
   const tools: { key: Tool; label: IconName; title: string }[] = [
     { key: 'select', label: 'hand', title: 'Move tokens & pan' }, { key: 'ruler', label: 'ruler', title: 'Measure' },
-    { key: 'template', label: 'flame', title: 'Spell areas' }, { key: 'reveal', label: 'sun', title: 'Reveal fog' }, { key: 'hide', label: 'moon', title: 'Hide with fog' },
+    { key: 'template', label: 'flame', title: 'Spell areas' }, { key: 'wall', label: 'wall', title: 'Walls and doors' },
+    { key: 'reveal', label: 'sun', title: 'Reveal fog' }, { key: 'hide', label: 'moon', title: 'Hide with fog' },
   ];
 
   return (
@@ -102,6 +107,7 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
         <b className="scene-name">{scene.name}</b>
         <div className="toolbar">
           {tools.map((t) => <button key={t.key} title={t.title} className={tool === t.key ? 'active' : ''} onClick={() => { setTool(t.key); if (t.key === 'template') setPanel('areas'); if ((t.key === 'reveal' || t.key === 'hide') && !scene.fog.enabled) patch('scenes', scene.id, { fog: { ...scene.fog, enabled: true } }); }}><Icon name={t.label} /></button>)}
+          {tool === 'wall' && <select value={wallMode} onChange={(e) => setWallMode(e.target.value as WallMode)} title="Wall tool"><option value="wall">Draw walls</option><option value="door">Draw doors</option><option value="erase">Erase</option></select>}
           {(tool === 'reveal' || tool === 'hide') && <select value={brush} onChange={(e) => setBrush(Number(e.target.value))} title="Brush size">{[1, 2, 3, 5].map((b) => <option key={b} value={b}>{b * 2 - 1}×{b * 2 - 1}</option>)}</select>}
           <button title="Fit map" onClick={() => setFit((f) => f + 1)}><Icon name="fit" /></button>
           <button title="Player view: hides secret tokens and makes fog solid" className={playerView ? 'active' : ''} onClick={() => setPlayerView(!playerView)}><Icon name="eye" /></button>
@@ -113,7 +119,7 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
         <div className="canvas-box" ref={boxRef}>
           {size.width > 0 && (
             <MapCanvas scene={scene} map={map} tokens={tokens} width={size.width} height={size.height}
-              tool={tool} brush={brush} templateShape={shape} templateSize={tplSize}
+              tool={tool} brush={brush} templateShape={shape} templateSize={tplSize} wallMode={wallMode}
               selectedId={selectedId} onSelect={select} selectedTemplate={selectedTemplate} onSelectTemplate={setSelectedTemplate}
               activeTokenId={active?.id ?? ''} playerView={playerView} fitSignal={fit}
               onViewRect={(r) => { viewRect.current = r; }} ping={onTv ? tv.ping : null}
@@ -141,6 +147,30 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
       {settings && <SceneSettings snap={snap} scene={scene} map={map} onClose={() => setSettings(false)} />}
     </div>
   );
+}
+
+/** In line-of-sight mode, works out what the PCs can see whenever they move or a wall/door changes. */
+function useVisionFog(scene: Scene, snap: Snapshot) {
+  const map = snap.maps.find((m) => m.id === scene.mapId);
+  const pcs = snap.tokens.filter((t) => t.sceneId === scene.id && t.kind === 'pc');
+  const on = scene.fog.enabled && scene.fog.mode === 'vision';
+  const viewersKey = pcs.map((t) => `${t.x},${t.y},${t.size}`).join('|');
+  const walls = wallsOf(map);
+  const wallsKey = JSON.stringify(walls);
+  const { cols, rows } = gridDims(map);
+  const fpc = map?.feetPerCell ?? 5;
+  const sight = scene.fog.sightFt ?? 0;
+  useEffect(() => {
+    if (!on) return;
+    const seen = computeVisible(pcs.map((t) => ({ x: t.x, y: t.y, size: t.size })), walls, cols, rows, sight > 0 ? sight / fpc : null);
+    const visible = [...seen].sort();
+    const prev = [...(scene.fog.visible ?? [])].sort();
+    const revealed = new Set(scene.fog.revealed);
+    let grew = false;
+    for (const k of visible) if (!revealed.has(k)) { revealed.add(k); grew = true; }
+    if (grew || visible.join(';') !== prev.join(';')) patch('scenes', scene.id, { fog: { ...scene.fog, visible, revealed: [...revealed] } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, viewersKey, wallsKey, cols, rows, sight, fpc, scene.id]);
 }
 
 function TvPanel({ scene, snap, getView, onClose }: { scene: Scene; snap: Snapshot; getView: () => ViewRect | null; onClose: () => void }) {
@@ -225,10 +255,18 @@ function SceneSettings({ snap, scene, map, onClose }: { snap: Snapshot; scene: S
       )}
       <h4>Fog of war</h4>
       <div className="row wrap">
-        <Toggle label="Fog on" value={scene.fog.enabled} onChange={(enabled) => u({ fog: { ...scene.fog, enabled } })} />
-        <Btn small onClick={() => u({ fog: { enabled: true, revealed: [] } })}>Hide everything</Btn>
-        <Btn small onClick={() => u({ fog: { enabled: true, revealed: all } })}>Reveal everything</Btn>
+        <Select value={!scene.fog.enabled ? 'off' : scene.fog.mode ?? 'manual'}
+          options={[{ value: 'off', label: 'Off' }, { value: 'manual', label: 'I paint it by hand' }, { value: 'vision', label: 'Line of sight (walls block)' }]}
+          onChange={(v) => u({ fog: { ...scene.fog, enabled: v !== 'off', mode: v === 'vision' ? 'vision' : 'manual' } })} />
+        <Btn small onClick={() => u({ fog: { ...scene.fog, enabled: true, revealed: [], visible: [] } })}>{scene.fog.mode === 'vision' ? 'Forget explored areas' : 'Hide everything'}</Btn>
+        <Btn small onClick={() => u({ fog: { ...scene.fog, enabled: true, revealed: all } })}>Reveal everything</Btn>
       </div>
+      {scene.fog.enabled && scene.fog.mode === 'vision' && (
+        <div className="row wrap">
+          <Field label="PCs can see (ft, 0 = no limit)"><NumInput value={scene.fog.sightFt ?? 0} min={0} step={5} onSave={(sightFt) => u({ fog: { ...scene.fog, sightFt: Math.max(0, sightFt) } })} /></Field>
+          <p className="small muted grow">Fog lifts around PC tokens as they move. Draw walls and doors with the wall tool; click a door to open or close it. Places PCs have seen stay dimly visible.</p>
+        </div>
+      )}
       <h4>Danger zone</h4>
       <div className="row wrap">
         <ConfirmBtn small onConfirm={async () => { for (const t of snap.tokens.filter((t) => t.sceneId === scene.id && t.kind === 'monster')) await remove('tokens', t.id); }}>Remove all monsters</ConfirmBtn>

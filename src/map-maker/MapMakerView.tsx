@@ -20,7 +20,7 @@ function StampPreview({ kind }: { kind: string }) {
   }, [kind]);
   return <canvas ref={ref} width={48} height={48} className="stamp-prev" />;
 }
-type MTool = 'paint' | 'fill' | 'stamp' | 'erase' | 'wall' | 'unwall';
+type MTool = 'paint' | 'fill' | 'stamp' | 'erase' | 'wall' | 'door' | 'unwall';
 
 export function MapMakerView({ snap }: { snap: Snapshot }) {
   const { makerMapId, openMaker } = useApp();
@@ -113,14 +113,14 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
     const p = at(e);
     pushHistory();
     drag.current = { active: true, start: { x: p.gx, y: p.gy }, last: { cx: p.cx, cy: p.cy }, dirty: false };
-    if (tool === 'wall' || tool === 'unwall') { setWallPreview({ x1: p.gx, y1: p.gy, x2: p.gx, y2: p.gy }); return; }
+    if (tool === 'wall' || tool === 'door' || tool === 'unwall') { setWallPreview({ x1: p.gx, y1: p.gy, x2: p.gx, y2: p.gy }); return; }
     setData((d) => applyAt(d, p.cx, p.cy));
     drag.current.dirty = true;
   };
   const onMove = (e: React.PointerEvent) => {
     if (!drag.current.active) return;
     const p = at(e);
-    if (tool === 'wall' || tool === 'unwall') {
+    if (tool === 'wall' || tool === 'door' || tool === 'unwall') {
       const s = drag.current.start!;
       // snap to straight lines along the grid
       const dx = p.gx - s.x, dy = p.gy - s.y;
@@ -147,6 +147,7 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
       const w = wallPreview; setWallPreview(null);
       if (w.x1 === w.x2 && w.y1 === w.y2) return;
       if (tool === 'wall') commit({ ...data, walls: [...data.walls, w] });
+      else if (tool === 'door') commit({ ...data, walls: [...data.walls, { ...w, door: true }] });
       else {
         const on = (q: typeof w) => (w.y1 === w.y2 && q.y1 === q.y2 && q.y1 === w.y1 && Math.max(q.x1, q.x2) > Math.min(w.x1, w.x2) && Math.min(q.x1, q.x2) < Math.max(w.x1, w.x2)) ||
           (w.x1 === w.x2 && q.x1 === q.x2 && q.x1 === w.x1 && Math.max(q.y1, q.y2) > Math.min(w.y1, w.y2) && Math.min(q.y1, q.y2) < Math.max(w.y1, w.y2));
@@ -188,7 +189,7 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
       <div className="maker-body">
         <aside className="maker-tools">
           <div className="seg">
-            {([['paint', 'Paint', 'brush'], ['fill', 'Fill', 'bucket'], ['stamp', 'Props', 'stamp'], ['erase', 'Erase', 'eraser'], ['wall', 'Wall', 'wall'], ['unwall', 'Remove wall', 'scissors']] as [MTool, string, IconName][]).map(([k, l, ic]) => (
+            {([['paint', 'Paint', 'brush'], ['fill', 'Fill', 'bucket'], ['stamp', 'Props', 'stamp'], ['erase', 'Erase', 'eraser'], ['wall', 'Wall', 'wall'], ['door', 'Door', 'door'], ['unwall', 'Remove wall', 'scissors']] as [MTool, string, IconName][]).map(([k, l, ic]) => (
               <button key={k} className={tool === k ? 'active' : ''} onClick={() => setTool(k)}><Icon name={ic} size={16} /> {l}</button>
             ))}
           </div>
@@ -207,7 +208,7 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
               <div className="swatches">{STAMPS.map((s) => <button key={s} className={stamp === s ? 'active' : ''} onClick={() => setStamp(s)}><StampPreview kind={s} /> {s}</button>)}</div>
             </>
           )}
-          {(tool === 'wall' || tool === 'unwall') && <p className="small muted">Drag along grid lines. Walls snap to straight runs.</p>}
+          {(tool === 'wall' || tool === 'door' || tool === 'unwall') && <p className="small muted">Drag along grid lines; walls snap to straight runs. Walls and closed doors block sight when the battle map uses line-of-sight fog.</p>}
           <h4>Size</h4>
           <div className="row">
             <NumInput value={data.cols} width={56} onSave={(c) => resize(c, data.rows)} /> × <NumInput value={data.rows} width={56} onSave={(r) => resize(data.cols, r)} />

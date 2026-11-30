@@ -88,13 +88,18 @@ export interface MakerData {
   cols: number; rows: number;
   tiles: string[]; // terrain key per cell, row-major
   stamps: { id: string; kind: string; x: number; y: number }[];
-  walls: { x1: number; y1: number; x2: number; y2: number }[]; // grid points
+  walls: Wall[]; // grid points
 }
+
+/** A wall between two grid points. Doors block sight when closed. */
+export interface Wall { x1: number; y1: number; x2: number; y2: number; door?: boolean; open?: boolean }
 
 export interface MapRecord extends Base, Named {
   image: Blob | null; makerData: MakerData | null;
   gridSize: number; feetPerCell: number; width: number; height: number;
   offsetX: number; offsetY: number; locationId: string;
+  /** Walls drawn on the battle map over an uploaded image (Map Maker maps keep theirs in makerData). */
+  walls?: Wall[];
 }
 
 export type TemplateShape = 'circle' | 'cone' | 'line' | 'square';
@@ -104,7 +109,15 @@ export interface LogEntry { id: string; at: number; text: string; kind: 'roll' |
 
 export interface Scene extends Base, Named {
   mapId: string; round: number; turnIndex: number; combatActive: boolean;
-  fog: { enabled: boolean; revealed: string[] };
+  fog: {
+    enabled: boolean; revealed: string[];
+    /** 'manual': the DM paints fog. 'vision': fog lifts from what PCs can see, walls block sight. */
+    mode?: 'manual' | 'vision';
+    /** Cells PCs can see right now (vision mode). `revealed` keeps everything seen so far. */
+    visible?: string[];
+    /** How far PCs see, in feet. 0 = no limit. */
+    sightFt?: number;
+  };
   templates: AreaTemplate[]; log: LogEntry[]; encounterId: string;
 }
 

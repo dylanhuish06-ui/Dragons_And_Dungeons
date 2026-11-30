@@ -13,7 +13,7 @@ export function ambushMap(): MakerData {
   for (let y = 0; y < 16; y++) { const x = 17 + Math.round(Math.sin(y / 3)); set(x, y, 'water'); }
   // ruined watch post (stone floor + walls)
   for (let y = 1; y <= 4; y++) for (let x = 3; x <= 7; x++) set(x, y, 'stone');
-  m.walls.push({ x1: 3, y1: 1, x2: 8, y2: 1 }, { x1: 3, y1: 1, x2: 3, y2: 5 }, { x1: 8, y1: 1, x2: 8, y2: 3 }, { x1: 3, y1: 5, x2: 6, y2: 5 });
+  m.walls.push({ x1: 3, y1: 1, x2: 8, y2: 1 }, { x1: 3, y1: 1, x2: 3, y2: 5 }, { x1: 8, y1: 1, x2: 8, y2: 3 }, { x1: 3, y1: 5, x2: 6, y2: 5 }, { x1: 6, y1: 5, x2: 7, y2: 5, door: true, open: false });
   const trees = [[1, 2], [10, 1], [12, 3], [11, 12], [14, 13], [2, 12], [5, 13], [20, 3], [21, 11], [9, 14], [13, 0], [22, 6]];
   trees.forEach(([x, y], i) => m.stamps.push({ id: 't' + i, kind: 'tree', x, y }));
   m.stamps.push({ id: 'r1', kind: 'rock', x: 9, y: 5 }, { id: 'r2', kind: 'rock', x: 14, y: 10 }, { id: 'b1', kind: 'bush', x: 12, y: 6 }, { id: 'b2', kind: 'bush', x: 10, y: 10 },

@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Stage, Layer, Image as KImage, Shape, Group, Circle, Text, Line, Rect, Arc, Wedge } from 'react-konva';
 import type Konva from 'konva';
-import type { AreaTemplate, MapRecord, Scene, Token, TemplateShape } from '../data/types';
+import type { AreaTemplate, MapRecord, Scene, Token, TemplateShape, Wall } from '../data/types';
 import { patch, uid } from '../data/db';
 import { useImage, useObjectUrl } from '../shared/hooks';
 import { renderMaker } from '../map-maker/render';
 import { gridDistanceFt } from './combat';
+import { distToWall, playersSee, wallPatch, wallsOf } from './vision';
 
-export type Tool = 'select' | 'ruler' | 'reveal' | 'hide' | 'template';
+export type Tool = 'select' | 'ruler' | 'reveal' | 'hide' | 'template' | 'wall';
+export type WallMode = 'wall' | 'door' | 'erase';
 
 export interface CanvasProps {
   scene: Scene; map: MapRecord | undefined; tokens: Token[];
@@ -24,6 +26,8 @@ export interface CanvasProps {
   onViewRect?: (r: ViewRect) => void;
   /** Hide HP rings on NPC and monster tokens. */
   hideEnemyHp?: boolean;
+  /** With the wall tool: draw walls, draw doors, or erase. */
+  wallMode?: WallMode;
   /** DM mode: double-click/tap sends a ping. */
   onPing?: (x: number, y: number) => void;
   /** A ping to show (map pixels); fades after a few seconds. */
@@ -145,6 +149,13 @@ export function MapCanvas(p: CanvasProps) {
 
   const revealed = useMemo(() => new Set(scene.fog.revealed), [scene.fog.revealed]);
   const effectiveRevealed = fogDraft ?? revealed;
+  const vision = scene.fog.enabled && scene.fog.mode === 'vision';
+  const visibleNow = useMemo(() => new Set(scene.fog.visible ?? []), [scene.fog.visible]);
+  const walls = wallsOf(map);
+  const [wallDraft, setWallDraft] = useState<Wall | null>(null);
+  const toGridPt = (pt: { x: number; y: number }) => ({ gx: Math.round((pt.x - ox) / grid), gy: Math.round((pt.y - oy) / grid) });
+  const saveWalls = (next: Wall[]) => { if (map) patch('maps', map.id, wallPatch(map, next)); };
+  const toggleDoor = (w: Wall) => saveWalls(walls.map((x) => (x === w ? { ...x, open: !x.open } : x)));
 
   const paintFog = (pt: { x: number; y: number }, set: Set<string>) => {
     const { cx, cy } = cellAt(pt);
@@ -161,16 +172,32 @@ export function MapCanvas(p: CanvasProps) {
     const pt = toMap(); if (!pt) return;
     if (tool === 'ruler') setRuler({ x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y });
     else if (tool === 'reveal' || tool === 'hide') { const s = new Set(revealed); paintFog(pt, s); setFogDraft(s); }
+    else if (tool === 'wall') { const g = toGridPt(pt); setWallDraft({ x1: g.gx, y1: g.gy, x2: g.gx, y2: g.gy, door: p.wallMode === 'door' }); }
     else if (tool === 'template') setDraft({ id: uid(), shape: p.templateShape, x: pt.x, y: pt.y, sizeFt: p.templateSize, angle: 0, color: '#f97316', label: '' });
     else if (tool === 'select' && e.target === e.target.getStage()) { p.onSelect(''); p.onSelectTemplate(''); }
   };
   const onMove = () => {
     const pt = toMap(); if (!pt) return;
     if (ruler) setRuler({ ...ruler, x2: pt.x, y2: pt.y });
+    if (wallDraft) { const g = toGridPt(pt); setWallDraft({ ...wallDraft, x2: g.gx, y2: g.gy }); }
     if (fogDraft) { const s = new Set(fogDraft); paintFog(pt, s); setFogDraft(s); }
     if (draft) setDraft({ ...draft, angle: (Math.atan2(pt.y - draft.y, pt.x - draft.x) * 180) / Math.PI });
   };
   const onUp = () => {
+    if (wallDraft) {
+      const w = wallDraft; setWallDraft(null);
+      const pt = toMap();
+      if (p.wallMode === 'erase' || (w.x1 === w.x2 && w.y1 === w.y2)) {
+        if (!pt) return;
+        const gx = (pt.x - ox) / grid, gy = (pt.y - oy) / grid;
+        let best = -1, bestD = 0.35;
+        walls.forEach((x, i) => { const d = distToWall(gx, gy, x); if (d < bestD) { bestD = d; best = i; } });
+        if (best >= 0) saveWalls(walls.filter((_, i) => i !== best));
+        return;
+      }
+      saveWalls([...walls, w]);
+      return;
+    }
     if (ruler) setTimeout(() => setRuler(null), 1500);
     if (fogDraft) { patch('scenes', scene.id, { fog: { ...scene.fog, revealed: [...fogDraft] } }); setTimeout(() => setFogDraft(null), 50); }
     if (draft) { patch('scenes', scene.id, { templates: [...scene.templates, draft] }); p.onSelectTemplate(draft.id); setDraft(null); }
@@ -209,7 +236,9 @@ export function MapCanvas(p: CanvasProps) {
     if (x !== t.x || y !== t.y) patch('tokens', t.id, { x, y });
   };
 
-  const visibleTokens = p.playerView ? tokens.filter((t) => !t.hidden && (!scene.fog.enabled || revealed.has(`${t.x},${t.y}`))) : tokens;
+  const visibleTokens = p.playerView ? tokens.filter((t) => playersSee(scene, t)) : tokens;
+  // walls drawn over uploaded images always; Map Maker walls only while editing walls (they're painted into the map)
+  const showWallLines = !p.playerView && (tool === 'wall' || !map?.makerData);
   const rulerFt = ruler ? gridDistanceFt(Math.round((ruler.x2 - ruler.x1) / grid), Math.round((ruler.y2 - ruler.y1) / grid), fpc) : 0;
 
   return (
@@ -247,7 +276,7 @@ export function MapCanvas(p: CanvasProps) {
           const initials = words.map((w) => w[0]).join('').slice(0, 2).toUpperCase() + (/\s(\d+)$/.exec(t.name)?.[1] ?? '');
           const rim = RIM[t.kind];
           const hpColor = hpFrac > 0.5 ? '#5fae7a' : hpFrac > 0.25 ? '#e0a43a' : '#d2493f';
-          const lk = Math.max(1, grid / 60, p.readOnly ? 1.3 / view.scale : 0), labelW = Math.max(64, t.name.length * 6.6 + 14) * lk;
+          const lk = Math.max(1, grid / 60, p.readOnly ? 1 / view.scale : 0), labelW = Math.min(Math.max(64, t.name.length * 6.6 + 14) * lk, size * 1.9);
           return (
             <Group key={t.id} x={ox + t.x * grid + size / 2} y={oy + t.y * grid + size / 2} draggable={tool === 'select' && !p.readOnly}
               opacity={t.hidden ? 0.5 : 1}
@@ -271,7 +300,7 @@ export function MapCanvas(p: CanvasProps) {
               {(sel || active || grid >= 50) && (
                 <Group y={r + 8}>
                   <Rect x={-labelW / 2} width={labelW} height={17 * lk} cornerRadius={8.5 * lk} fill="rgba(20,24,34,.85)" />
-                  <Text text={t.name} fontFamily={LABEL_FONT} fontSize={12 * lk} fill="#ece3cf" width={labelW} x={-labelW / 2} y={2.5 * lk} align="center" />
+                  <Text text={t.name} fontFamily={LABEL_FONT} fontSize={12 * lk} fill="#ece3cf" width={labelW - 8 * lk} x={-labelW / 2 + 4 * lk} y={2.5 * lk} align="center" wrap="none" ellipsis />
                 </Group>
               )}
             </Group>
@@ -285,6 +314,29 @@ export function MapCanvas(p: CanvasProps) {
             for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!effectiveRevealed.has(`${x},${y}`)) ctx.rect(ox + x * grid - 0.5, oy + y * grid - 0.5, grid + 1, grid + 1);
             ctx.fillShape(shape);
           }} fill="#0d1018" opacity={p.playerView ? 1 : 0.62} />
+          {vision && (
+            <Shape sceneFunc={(ctx, shape) => {
+              ctx.beginPath();
+              for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+                const k = `${x},${y}`;
+                if (effectiveRevealed.has(k) && !visibleNow.has(k)) ctx.rect(ox + x * grid - 0.5, oy + y * grid - 0.5, grid + 1, grid + 1);
+              }
+              ctx.fillShape(shape);
+            }} fill="#0d1018" opacity={p.playerView ? 0.55 : 0.3} />
+          )}
+        </Layer>
+      )}
+      {(showWallLines || wallDraft || walls.some((w) => w.door)) && !p.playerView && (
+        <Layer>
+          {walls.map((w, i) => {
+            if (!showWallLines && !w.door) return null;
+            const pts = [ox + w.x1 * grid, oy + w.y1 * grid, ox + w.x2 * grid, oy + w.y2 * grid];
+            return w.door
+              ? <Line key={i} points={pts} stroke={w.open ? '#8fd18a' : '#d9a441'} strokeWidth={w.open ? 3 : 7} dash={w.open ? [6, 6] : undefined} lineCap="round" hitStrokeWidth={18}
+                  onClick={() => tool === 'select' && !p.readOnly && toggleDoor(w)} onTap={() => tool === 'select' && !p.readOnly && toggleDoor(w)} />
+              : <Line key={i} points={pts} stroke="#f0743e" strokeWidth={4} opacity={tool === 'wall' ? 0.95 : 0.55} lineCap="round" listening={false} />;
+          })}
+          {wallDraft && <Line points={[ox + wallDraft.x1 * grid, oy + wallDraft.y1 * grid, ox + wallDraft.x2 * grid, oy + wallDraft.y2 * grid]} stroke={wallDraft.door ? '#d9a441' : '#f0743e'} strokeWidth={6} dash={[8, 6]} lineCap="round" listening={false} />}
         </Layer>
       )}
       <Layer listening={false}>
