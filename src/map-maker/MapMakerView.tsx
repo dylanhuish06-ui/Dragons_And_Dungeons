@@ -5,7 +5,9 @@ import type { MakerData, MapRecord } from '../data/types';
 import { useApp } from '../store';
 import { Btn, ConfirmBtn, Empty, Field, NumInput, TextInput, saveFile } from '../shared/ui';
 import { Icon, type IconName } from '../shared/icons';
-import { TERRAIN, STAMPS, emptyMaker, renderMaker, canvasToBlob, drawStamp } from './render';
+import { GeneratePanel, IdeasPanel, MapThumb } from './GeneratePanel';
+import type { MapSpec } from './generate';
+import { TERRAIN, STAMPS, MOODS, emptyMaker, renderMaker, canvasToBlob, drawStamp, type Mood } from './render';
 
 const CELL = 36;
 
@@ -27,11 +29,20 @@ export function MapMakerView({ snap }: { snap: Snapshot }) {
   const map = snap.maps.find((m) => m.id === makerMapId && m.makerData);
   if (map) return <MakerEditor key={map.id} map={map} snap={snap} />;
   const makerMaps = snap.maps.filter((m) => m.makerData);
+  return <MakerHome snap={snap} makerMaps={makerMaps} openMaker={openMaker} />;
+}
+
+function MakerHome({ snap, makerMaps, openMaker }: { snap: Snapshot; makerMaps: MapRecord[]; openMaker: (id: string) => void }) {
+  const pending = useApp((s) => s.pendingMapSpec);
+  const [incoming, setIncoming] = useState<{ spec: MapSpec; nonce: number } | null>(pending);
+  useEffect(() => { if (pending) { setIncoming(pending); useApp.setState({ pendingMapSpec: null }); requestAnimationFrame(() => document.querySelector('.generate')?.scrollIntoView({ behavior: 'smooth' })); } }, [pending]);
   return (
-    <div className="scene-list">
+    <div className="scene-list maker-home">
+      <IdeasPanel snap={snap} onCustomise={(spec) => { setIncoming({ spec, nonce: Date.now() }); requestAnimationFrame(() => document.querySelector('.generate')?.scrollIntoView({ behavior: 'smooth' })); }} />
+      <GeneratePanel snap={snap} incoming={incoming} />
       <section className="card">
-        <h2>Map Maker</h2>
-        <p className="muted">Paint terrain, drop props and draw walls, then send the map straight to the Battle Map.</p>
+        <h2>Paint by hand</h2>
+        <p className="muted">Start from a blank canvas: paint terrain, drop props and draw walls, then send the map straight to the Battle Map.</p>
         <div className="row wrap">
           {[['Forest clearing', 'grass'], ['Dungeon room', 'stone'], ['Tavern', 'wood'], ['Desert', 'sand'], ['Cave', 'void']].map(([n, t]) => (
             <Btn key={n} onClick={async () => {
@@ -47,6 +58,7 @@ export function MapMakerView({ snap }: { snap: Snapshot }) {
         {!makerMaps.length && <Empty>No painted maps yet.</Empty>}
         {makerMaps.map((m) => (
           <div key={m.id} className="list-row">
+            <MapThumb data={m.makerData!} cell={4} onClick={() => openMaker(m.id)} />
             <button className="linkish grow" onClick={() => openMaker(m.id)}><b>{m.name}</b> <span className="muted small">· {m.makerData!.cols}×{m.makerData!.rows}</span></button>
             <ConfirmBtn small onConfirm={() => remove('maps', m.id)}>Delete</ConfirmBtn>
           </div>
@@ -66,11 +78,12 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
   const [zoom, setZoom] = useState(1);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ active: boolean; start?: { x: number; y: number }; last?: { cx: number; cy: number }; dirty: boolean }>({ active: false, dirty: false });
+  const [painting, setPainting] = useState(false);
   const [wallPreview, setWallPreview] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const history = useRef<MakerData[]>([]);
 
   useEffect(() => {
-    const src = renderMaker(data, CELL, { grid: true });
+    const src = renderMaker(data, CELL, { grid: true, quality: painting ? 'fast' : 'full' });
     const c = canvasRef.current; if (!c) return;
     c.width = src.width; c.height = src.height;
     const ctx = c.getContext('2d')!;
@@ -79,7 +92,7 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(wallPreview.x1 * CELL, wallPreview.y1 * CELL); ctx.lineTo(wallPreview.x2 * CELL, wallPreview.y2 * CELL); ctx.stroke();
     }
-  }, [data, wallPreview]);
+  }, [data, wallPreview, painting]);
 
   const save = (d: MakerData) => patch('maps', map.id, { makerData: d, width: d.cols * map.gridSize, height: d.rows * map.gridSize });
   const commit = (d: MakerData) => { setData(d); save(d); };
@@ -112,6 +125,7 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     const p = at(e);
     pushHistory();
+    setPainting(true);
     drag.current = { active: true, start: { x: p.gx, y: p.gy }, last: { cx: p.cx, cy: p.cy }, dirty: false };
     if (tool === 'wall' || tool === 'door' || tool === 'unwall') { setWallPreview({ x1: p.gx, y1: p.gy, x2: p.gx, y2: p.gy }); return; }
     setData((d) => applyAt(d, p.cx, p.cy));
@@ -143,6 +157,7 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
   const onUp = () => {
     if (!drag.current.active) return;
     drag.current.active = false;
+    setPainting(false);
     if (wallPreview) {
       const w = wallPreview; setWallPreview(null);
       if (w.x1 === w.x2 && w.y1 === w.y2) return;
@@ -209,6 +224,8 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
             </>
           )}
           {(tool === 'wall' || tool === 'door' || tool === 'unwall') && <p className="small muted">Drag along grid lines; walls snap to straight runs. Walls and closed doors block sight when the battle map uses line-of-sight fog.</p>}
+          <h4>Lighting</h4>
+          <select value={data.mood ?? 'day'} onChange={(e) => commit({ ...data, mood: e.target.value as Mood })}>{MOODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select>
           <h4>Size</h4>
           <div className="row">
             <NumInput value={data.cols} width={56} onSave={(c) => resize(c, data.rows)} /> × <NumInput value={data.rows} width={56} onSave={(r) => resize(data.cols, r)} />

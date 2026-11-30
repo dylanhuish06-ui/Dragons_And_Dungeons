@@ -8,6 +8,7 @@ import { Btn, ConfirmBtn, Empty, Field, Modal, NumInput, RefSelect, TextInput, T
 import { MapCanvas, type Tool, type WallMode } from './MapCanvas';
 import { computeVisible, gridDims, wallsOf } from './vision';
 import { Select } from '../shared/ui';
+import { LivePanel } from '../live/LivePanel';
 import { AddPanel, DicePanel, InitiativePanel, LogPanel, TemplatePanel, TokenPanel } from './panels';
 import { initiativeOrder } from './combat';
 import { Icon, type IconName } from '../shared/icons';
@@ -37,6 +38,7 @@ function SceneList({ snap }: { snap: Snapshot }) {
   };
   return (
     <div className="scene-list">
+      <LivePanel snap={snap} />
       <section className="card">
         <h2>New scene</h2>
         <div className="grid">
@@ -66,7 +68,7 @@ function SceneList({ snap }: { snap: Snapshot }) {
   );
 }
 
-type PanelTab = 'init' | 'token' | 'add' | 'dice' | 'areas' | 'log';
+type PanelTab = 'init' | 'token' | 'add' | 'dice' | 'areas' | 'log' | 'live';
 
 function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
   const openScene = useApp((s) => s.openScene);
@@ -129,7 +131,7 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
         </div>
         <aside className="side">
           <nav className="side-tabs">
-            {([['init', 'Initiative'], ['token', 'Token'], ['add', 'Add'], ['dice', 'Dice'], ['areas', 'Areas'], ['log', 'Log']] as [PanelTab, string][]).map(([k, l]) => (
+            {([['init', 'Initiative'], ['token', 'Token'], ['add', 'Add'], ['dice', 'Dice'], ['areas', 'Areas'], ['log', 'Log'], ['live', 'Live']] as [PanelTab, string][]).map(([k, l]) => (
               <button key={k} className={panel === k ? 'active' : ''} onClick={() => setPanel(k)}>{l}</button>
             ))}
           </nav>
@@ -140,6 +142,7 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
             {panel === 'dice' && <DicePanel scene={scene} />}
             {panel === 'areas' && <TemplatePanel scene={scene} selectedTemplate={selectedTemplate} onSelect={setSelectedTemplate} shape={shape} setShape={(s) => { setShape(s); setTool('template'); }} size={tplSize} setSize={setTplSize} />}
             {panel === 'log' && <div className="panel"><LogPanel scene={scene} /></div>}
+            {panel === 'live' && <LivePanel snap={snap} compact />}
           </div>
         </aside>
       </div>

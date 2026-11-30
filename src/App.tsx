@@ -11,6 +11,7 @@ import { CompendiumView } from './compendium/CompendiumView';
 import { BattleMapView } from './battle-map/BattleMapView';
 import { MapMakerView } from './map-maker/MapMakerView';
 import { seedDemoCampaign, ambushMap } from './data/demo';
+import { LiveIndicator } from './live/LivePanel';
 import { renderMaker } from './map-maker/render';
 import { Icon, BrandMark, type IconName } from './shared/icons';
 
@@ -49,6 +50,7 @@ export default function App() {
         <nav className="tabs">
           {TABS.map((t) => <button key={t.key} className={tab === t.key ? 'active' : ''} onClick={() => go(t.key)}><Icon name={t.icon} size={20} className="ico" /><span className="lbl">{t.label}</span></button>)}
         </nav>
+        <LiveIndicator />
         <button className="campaign-btn" onClick={() => setManage(true)} title="Switch or manage campaigns"><span>{current.name}</span> <Icon name="down" size={14} /></button>
       </header>
       <main className="main">

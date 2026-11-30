@@ -54,6 +54,24 @@ Everything is stored in the browser (IndexedDB) on the device you use. Use **Cam
 - When the app is opened from claude.ai, **Ask Claude** answers right there using your own Claude account; you'll be asked for permission the first time. Everywhere else, **Copy for Claude** copies the request with the whole brief so you can paste it into a chat, or **Download brief** saves it as a file.
 - Save the answer to Notes, or show a recap on the player screen.
 
+**Generated battle maps**
+- Map Maker → **Generate a battle map**: describe the place ("a goblin ambush on a forest road at dusk") and get three options in seconds. Fine-tune the type, land, building, light, size, clutter and features, then make a scene with the party already placed, or save the map to edit by hand.
+- Six generators: wilderness (forest, plains, swamp, desert, snow, mountain; roads, rivers with bridges, ponds, cliffs, camps), dungeons (rooms, corridors, doors, torches, altars, treasure), caves, buildings (tavern, temple, house, shop, manor), ruins and town squares.
+- **Your map preferences** (for example "30 by 20, plenty of cover, two ways in") apply to every map.
+- In claude.ai, **Design with Claude** turns your description into a full layout, including set pieces and key objects. The engine then builds and paints it, so every map stays editable.
+- **Maps for the next session** proposes maps from your quests, planned encounters and recent sessions, with Claude or from your notes alone.
+
+**Live session**
+- Battle Map → **Live session** → **Listen**. As the table talks, the app spots a fight starting (combat words, monster names and numbers) and suggests a battle map for it, with the monsters it heard. **Use this map** builds the scene with the party and the monsters placed, and **Use and show players** also puts it on the player screen.
+- In claude.ai, Claude checks each moment and designs the map. Elsewhere, the built-in detector and generator do it.
+- **Upload transcript** (.txt, .srt or .vtt from any recorder) finds every encounter in a recorded session. Save the transcript to Notes when you're done.
+- Speech-to-text uses Claude's dictation inside claude.ai (Chrome), or your browser's own recognition elsewhere. Safari on the Mac recognises speech on the device; Chrome sends the audio to Google.
+
+**Map art**
+- Painted terrain: grass, dirt, sand, snow, swamp, water, deep water, lava, cave floor, solid rock, cobblestones, flagstones and planks. Natural ground blends with organic edges and built floors stay crisp. Water has shorelines, lava glows, and rock casts shadows.
+- Walls are drawn as stone with cast shadows, and doors as frames with leaves. Props have shading and shadows: trees, tents, torches, braziers, altars, wells, crates and more.
+- Four lighting moods (daylight, dusk, night, underground). Campfires, torches, braziers and lava light up the dark.
+
 **Map Maker**
 - Paint 9 terrain types, drop 12 kinds of props, and draw walls along grid lines.
 - Undo, resize the map, and download it as a PNG.

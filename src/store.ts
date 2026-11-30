@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { TableName } from './data/types';
+import type { MapSpec } from './map-maker/generate';
 
 export type Tab = 'table' | 'maker' | 'campaign' | 'compendium';
 export type CampaignSection = 'prep' | 'characters' | 'npcs' | 'items' | 'locations' | 'factions' | 'quests' | 'sessions' | 'notes' | 'encounters' | 'search';
@@ -16,6 +17,8 @@ interface AppState {
   makerMapId: string;
   drawer: { table: TableName; id: string } | null;
   toast: string;
+  /** A map spec waiting to be opened in the Map Maker's generator. */
+  pendingMapSpec: { spec: MapSpec; nonce: number } | null;
   setCampaign: (id: string) => void;
   go: (tab: Tab) => void;
   openSection: (s: CampaignSection, id?: string) => void;
@@ -35,6 +38,7 @@ export const useApp = create<AppState>((set) => ({
   makerMapId: '',
   drawer: null,
   toast: '',
+  pendingMapSpec: null,
   setCampaign: (id) => { try { localStorage.setItem(LS, id); } catch { /* storage unavailable */ } set({ campaignId: id, sceneId: '', makerMapId: '', selected: {}, drawer: null }); },
   go: (tab) => set({ tab, drawer: null }),
   openSection: (section, id) => set((s) => ({ tab: 'campaign', section, selected: id ? { ...s.selected, [section]: id } : s.selected, drawer: null })),

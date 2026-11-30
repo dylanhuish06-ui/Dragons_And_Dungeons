@@ -89,10 +89,14 @@ export interface MakerData {
   tiles: string[]; // terrain key per cell, row-major
   stamps: { id: string; kind: string; x: number; y: number }[];
   walls: Wall[]; // grid points
+  /** Lighting: daylight, dusk, night or underground. Light sources cut through the dark. */
+  mood?: 'day' | 'dusk' | 'night' | 'dungeon';
+  /** Seed for texture variation and generators. */
+  seed?: number;
 }
 
 /** A wall between two grid points. Doors block sight when closed. */
-export interface Wall { x1: number; y1: number; x2: number; y2: number; door?: boolean; open?: boolean }
+export interface Wall { x1: number; y1: number; x2: number; y2: number; door?: boolean; open?: boolean; /** Blocks sight but isn't drawn (e.g. the edge of solid rock). */ hidden?: boolean }
 
 export interface MapRecord extends Base, Named {
   image: Blob | null; makerData: MakerData | null;

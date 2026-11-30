@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import App from './App';
 import { TvView } from './tv/TvView';
 import { isTvWindow } from './tv/tv';
+import { prepareSpeech } from './live/speech';
+
+prepareSpeech();
 import '@fontsource/alegreya/latin-400.css';
 import '@fontsource/alegreya/latin-400-italic.css';
 import '@fontsource/alegreya/latin-700.css';
