@@ -296,6 +296,19 @@ button.chip:hover { background: rgba(0,0,0,.14); }
 .tv-init-chip.now b { color: var(--brass-hi); }
 .tv-init-chip.down { opacity: .45; }
 .tv-init-chip .cond-names { color: #c9b2ec; }
+.howto { background: var(--ink-700); border-radius: var(--r); padding: 10px 14px; margin: 10px 0; }
+.howto summary { cursor: pointer; font-weight: 700; }
+.howto ol { padding-left: 20px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+/* iPad (4:3) and portrait screens: tighter strip, handout across the bottom */
+@media (max-aspect-ratio: 3/2) {
+  .tv-init-chip { min-width: 120px; padding: 6px 10px; }
+  .tv-init-chip b { font-size: 19px; }
+  .tv-turn { font-size: 22px; }
+  .tv-handout { width: auto; left: 18px; right: 18px; bottom: 18px; max-height: 45%; font-size: 20px; }
+}
+@media (orientation: portrait) {
+  .tv-init { flex-wrap: wrap; }
+}
 .tv-fs { position: fixed; top: 14px; right: 14px; display: flex; gap: 6px; align-items: center; background: rgba(27,31,42,.9); color: var(--text); border: 1px solid var(--ink-500); border-radius: 20px; padding: 8px 14px; transition: opacity .3s; }
 .tv-quiet .tv-fs { opacity: 0; pointer-events: none; }
 :fullscreen .tv-fs { display: none; }

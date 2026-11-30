@@ -14,7 +14,7 @@ import { showHandout } from '../tv/tv';
 
 function TvButton({ campaignId, title, body }: { campaignId: string; title: string; body: string }) {
   const notify = useApp((s) => s.notify);
-  return <Btn small onClick={async () => { await showHandout(campaignId, title, body); notify('Shown on the TV'); }} title="Show this on the players' TV screen"><Icon name="tv" size={16} /> Show on TV</Btn>;
+  return <Btn small onClick={async () => { await showHandout(campaignId, title, body); notify('Shown on the player screen'); }} title="Show this on the player screen"><Icon name="tv" size={16} /> Show players</Btn>;
 }
 
 type EditorProps<T extends TableName> = { snap: Snapshot; rec: TableMap[T] };

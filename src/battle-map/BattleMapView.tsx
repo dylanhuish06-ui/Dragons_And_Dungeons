@@ -105,7 +105,7 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
           {(tool === 'reveal' || tool === 'hide') && <select value={brush} onChange={(e) => setBrush(Number(e.target.value))} title="Brush size">{[1, 2, 3, 5].map((b) => <option key={b} value={b}>{b * 2 - 1}×{b * 2 - 1}</option>)}</select>}
           <button title="Fit map" onClick={() => setFit((f) => f + 1)}><Icon name="fit" /></button>
           <button title="Player view: hides secret tokens and makes fog solid" className={playerView ? 'active' : ''} onClick={() => setPlayerView(!playerView)}><Icon name="eye" /></button>
-          <button title="Players' TV screen" className={onTv ? 'active' : ''} onClick={() => setTvOpen(true)}><Icon name="tv" /></button>
+          <button title="Player screen (iPad or TV)" className={onTv ? 'active' : ''} onClick={() => setTvOpen(true)}><Icon name="tv" /></button>
           <button title="Scene settings" onClick={() => setSettings(true)}><Icon name="gear" /></button>
         </div>
       </div>
@@ -150,22 +150,31 @@ function TvPanel({ scene, snap, getView, onClose }: { scene: Scene; snap: Snapsh
   const notify = useApp((s) => s.notify);
   const onTvName = snap.scenes.find((s) => s.id === tv.sceneId)?.name;
   return (
-    <Modal title="Players' TV screen" onClose={onClose}>
-      <p className="small muted">The TV window shows the map with solid fog, only the tokens players can see, the turn order and any handout you send. Drag that window onto the TV, or cast that tab, then press Full screen on it.</p>
+    <Modal title="Player screen" onClose={onClose}>
+      <p className="small muted">The player screen shows the map with solid fog, only the tokens players can see, the turn order and any handout you send. Everything else stays on this window.</p>
+      <details className="howto" open={!onTv}>
+        <summary>Using an iPad with your Mac (Sidecar)</summary>
+        <ol>
+          <li>On the Mac, open Control Centre → Screen Mirroring and pick your iPad, choosing <b>Use as Separate Display</b>.</li>
+          <li>Press <b>Open player screen</b> below. A new window opens.</li>
+          <li>Drag that window onto the iPad, then press <b>Full screen</b> in its corner (or the green button).</li>
+        </ol>
+        <p className="small muted">For a TV, do the same with AirPlay or an HDMI cable. If no window opens, open this app in a new tab and add #tv to the end of the address.</p>
+      </details>
       <div className="row wrap">
-        <Btn kind="primary" onClick={async () => { await setTv(campaignId, { sceneId: scene.id }); if (!openTvWindow()) notify('Your browser blocked the new window. Open this app in another tab and add #tv to the end of the address.'); }}>
-          <Icon name="tv" /> Open TV window
+        <Btn kind="primary" onClick={async () => { await setTv(campaignId, { sceneId: scene.id }); if (!openTvWindow()) notify('Your browser blocked the new window. Open this app in a new tab and add #tv to the end of the address.'); }}>
+          <Icon name="tv" /> Open player screen
         </Btn>
-        {!onTv && <Btn onClick={() => setTv(campaignId, { sceneId: scene.id, view: null, ping: null })}>Show this scene on TV</Btn>}
-        {onTv && <Btn kind="danger" onClick={() => setTv(campaignId, { sceneId: '', ping: null })}>Take scene off TV</Btn>}
+        {!onTv && <Btn onClick={() => setTv(campaignId, { sceneId: scene.id, view: null, ping: null })}>Show this scene</Btn>}
+        {onTv && <Btn kind="danger" onClick={() => setTv(campaignId, { sceneId: '', ping: null })}>Take scene off</Btn>}
       </div>
-      <p className="small">{onTv ? <>This scene is on the TV.</> : onTvName ? <>The TV is showing <b>{onTvName}</b>.</> : <>Nothing is on the TV yet.</>}</p>
+      <p className="small">{onTv ? <>This scene is on the player screen.</> : onTvName ? <>The player screen is showing <b>{onTvName}</b>.</> : <>Nothing is on the player screen yet.</>}</p>
       <h4>Framing</h4>
       <div className="row wrap">
-        <Btn disabled={!onTv} onClick={() => { const v = getView(); if (v) setTv(campaignId, { view: v }); notify('The TV now shows what you see'); }}>Match my view</Btn>
+        <Btn disabled={!onTv} onClick={() => { const v = getView(); if (v) setTv(campaignId, { view: v }); notify('The player screen now shows what you see'); }}>Match my view</Btn>
         <Btn disabled={!onTv} onClick={() => setTv(campaignId, { view: null })}>Show whole map</Btn>
       </div>
-      <p className="small muted">Double-click (or double-tap) the map to ping a spot on the TV.</p>
+      <p className="small muted">Double-click (or double-tap) the map to ping a spot on the player screen.</p>
       <h4>What players see</h4>
       <div className="row wrap">
         <Toggle label="Turn order" value={tv.showInitiative} onChange={(showInitiative) => setTv(campaignId, { showInitiative })} />
@@ -174,8 +183,8 @@ function TvPanel({ scene, snap, getView, onClose }: { scene: Scene; snap: Snapsh
       <p className="small muted">With exact HP off, players see "Hurt" or "Bloodied" instead of numbers. Hidden tokens and anything under fog never appear.</p>
       <h4>Handout</h4>
       {tv.handout ? (
-        <div className="row wrap"><span className="grow"><b>{tv.handout.title}</b> is on the TV.</span><Btn small onClick={() => setTv(campaignId, { handout: null })}>Clear handout</Btn></div>
-      ) : <p className="small muted">Use "Show on TV" on a place, NPC, item or note to put its player-safe text on the screen.</p>}
+        <div className="row wrap"><span className="grow"><b>{tv.handout.title}</b> is on the player screen.</span><Btn small onClick={() => setTv(campaignId, { handout: null })}>Clear handout</Btn></div>
+      ) : <p className="small muted">Use "Show players" on a place, NPC, item, note or session recap to put its player-safe text on the screen.</p>}
     </Modal>
   );
 }

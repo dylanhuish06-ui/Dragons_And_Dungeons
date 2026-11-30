@@ -32,7 +32,7 @@ export function TvView() {
     return () => window.removeEventListener('storage', onStorage);
   }, [setCampaign]);
   useEffect(() => { if (campaigns?.length && !campaigns.some((c) => c.id === campaignId)) setCampaign(campaigns[0].id); }, [campaigns, campaignId, setCampaign]);
-  useEffect(() => { document.title = 'Table view · Dragons And Dungeons'; }, []);
+  useEffect(() => { document.title = 'Player screen · Dragons And Dungeons'; }, []);
 
   const wake = () => {
     setChrome(true);
@@ -42,7 +42,8 @@ export function TvView() {
   useEffect(() => { wake(); return () => window.clearTimeout(hideTimer.current); }, []);
 
   const goFullscreen = async () => {
-    try { await document.documentElement.requestFullscreen(); } catch { /* not allowed here */ }
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+    try { if (el.requestFullscreen) await el.requestFullscreen(); else await el.webkitRequestFullscreen?.(); } catch { /* not allowed here */ }
     try { await (navigator as Navigator & { wakeLock?: { request: (t: string) => Promise<unknown> } }).wakeLock?.request('screen'); } catch { /* not supported */ }
   };
 
