@@ -81,7 +81,7 @@ export function TokenPanel({ scene, token, snap }: { scene: Scene; token: Token 
   const [effName, setEffName] = useState('');
   const [effRounds, setEffRounds] = useState(10);
   const [effConc, setEffConc] = useState(false);
-  const [showStats, setShowStats] = useState(false);
+  const [showStats, setShowStats] = useState(true);
   const monsters = useCompendium('monsters');
   const openDrawer = useApp((s) => s.openDrawer);
   const notify = useApp((s) => s.notify);
@@ -156,7 +156,13 @@ export function TokenPanel({ scene, token, snap }: { scene: Scene; token: Token 
         {tpl && <Btn small onClick={() => setShowStats(!showStats)}>{showStats ? 'Hide' : 'Show'} stat block</Btn>}
         <ConfirmBtn small onConfirm={() => remove('tokens', t.id)}>Remove token</ConfirmBtn>
       </div>
-      {showStats && tpl && <StatBlock m={tpl} />}
+      {showStats && tpl && <StatBlock m={tpl} onRoll={async (label, expr) => {
+        try {
+          const r = roll(expr);
+          await logScene(scene.id, `🎲 ${t.name}: ${label} ${expr} → ${r.total}  (${r.text})`, 'roll');
+          notify(`${t.name} · ${label}: ${r.total}`);
+        } catch { notify(`Couldn't roll ${expr}`); }
+      }} />}
     </div>
   );
 }

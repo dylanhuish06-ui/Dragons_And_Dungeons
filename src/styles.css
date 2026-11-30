@@ -234,3 +234,8 @@ button.chip:hover { filter: brightness(1.25); }
   .abil-edit { grid-template-columns: repeat(3, 1fr); }
   .modal { max-height: 88vh; }
 }
+
+.roll-chip { background: #e7d6b0; border: 1px solid #b08a4a; color: #5a1a0e; border-radius: 5px; padding: 0 5px; font-weight: 600; font-size: .95em; }
+.roll-chip:hover { background: #f5e3b9; }
+.abil-row .roll-chip { margin-top: 2px; }
+.abil-row .roll-chip { font-size: 12px; padding: 0 2px; white-space: nowrap; }

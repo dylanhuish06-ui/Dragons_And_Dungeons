@@ -158,6 +158,7 @@ function SceneSettings({ snap, scene, map, onClose }: { snap: Snapshot; scene: S
             <Field label="Feet per square"><NumInput value={map.feetPerCell} min={1} onSave={(feetPerCell) => um({ feetPerCell })} /></Field>
             <Field label="Offset X (px)"><NumInput value={map.offsetX} onSave={(offsetX) => um({ offsetX })} /></Field>
             <Field label="Offset Y (px)"><NumInput value={map.offsetY} onSave={(offsetY) => um({ offsetY })} /></Field>
+            <Field label="…or squares across"><NumInput value={Math.round((map.width - map.offsetX) / map.gridSize)} min={1} onSave={(n) => n > 0 && um({ gridSize: Math.round(((map.width - map.offsetX) / n) * 100) / 100 })} /></Field>
           </div>
           <div className="row wrap">
             {[50, 70, 100, 140].map((g) => <Btn key={g} small onClick={() => um({ gridSize: g })}>{g}px</Btn>)}
