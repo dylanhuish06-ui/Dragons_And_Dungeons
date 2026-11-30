@@ -1,0 +1,129 @@
+// Shared record types. See BUILD_SPEC.md §4.
+
+export interface Base {
+  id: string;
+  campaignId: string;
+  createdAt: number;
+  updatedAt: number;
+  tags: string[];
+}
+
+export interface Named { name: string }
+
+export interface Ability { name: string; desc: string }
+
+export interface CreatureTemplate extends Base, Named {
+  size: string; type: string; alignment: string;
+  ac: number; hp: number; hitDice: string; speed: string;
+  str: number; dex: number; con: number; int: number; wis: number; cha: number;
+  proficiencies: string; resistances: string; immunities: string; vulnerabilities: string; conditionImmunities: string;
+  senses: string; languages: string; cr: number; xp: number;
+  traits: Ability[]; actions: Ability[]; legendaryActions: Ability[]; reactions: Ability[];
+  source: string;
+}
+
+export interface SpellTemplate extends Base, Named {
+  level: number; school: string; castingTime: string; range: string; components: string;
+  duration: string; concentration: boolean; ritual: boolean; desc: string; higherLevel: string;
+  area: { type: string; size: number } | null; classes: string[]; source: string;
+}
+
+export interface ItemTemplate extends Base, Named {
+  category: string; rarity: string; magic: boolean; attunement: boolean; desc: string; subtitle?: string;
+  cost: string; weight: number; damage: string; ac: number | null; source: string;
+}
+
+export interface Condition { id: string; name: string; desc: string }
+
+export interface Campaign extends Base, Named {
+  ruleset: '2014' | '2024'; description: string; currentSessionNumber: number;
+}
+
+export interface Abilities { str: number; dex: number; con: number; int: number; wis: number; cha: number }
+
+export interface Character extends Base, Named {
+  player: string; race: string; className: string; level: number;
+  ac: number; maxHp: number; hp: number; tempHp: number; speed: number;
+  abilities: Abilities; passivePerception: number; initiativeBonus: number;
+  spells: string; notes: string; color: string;
+}
+
+export interface NPC extends Base, Named {
+  role: string; race: string; attitude: 'friendly' | 'neutral' | 'hostile';
+  status: 'alive' | 'dead' | 'missing'; locationId: string; factionId: string;
+  creatureTemplateId: string; secrets: string; notes: string;
+}
+
+export type OwnerType = 'pc' | 'npc' | 'location' | 'party' | 'none';
+
+export interface Item extends Base, Named {
+  itemTemplateId: string; ownerType: OwnerType; ownerId: string;
+  magic: boolean; rarity: string; attuned: boolean; requiresAttunement: boolean; identified: boolean;
+  charges: number; maxCharges: number; notes: string;
+}
+
+export interface Location extends Base, Named { kind: string; parentId: string; description: string; notes: string }
+export interface Faction extends Base, Named { goals: string; attitude: 'ally' | 'neutral' | 'hostile'; notes: string }
+
+export interface Quest extends Base {
+  title: string; status: 'open' | 'done' | 'failed'; hook: string; nextStep: string; giverNpcId: string; notes: string;
+  lastTouchedSession: number;
+}
+
+export interface MakerData {
+  cols: number; rows: number;
+  tiles: string[]; // terrain key per cell, row-major
+  stamps: { id: string; kind: string; x: number; y: number }[];
+  walls: { x1: number; y1: number; x2: number; y2: number }[]; // grid points
+}
+
+export interface MapRecord extends Base, Named {
+  image: Blob | null; makerData: MakerData | null;
+  gridSize: number; feetPerCell: number; width: number; height: number;
+  offsetX: number; offsetY: number; locationId: string;
+}
+
+export type TemplateShape = 'circle' | 'cone' | 'line' | 'square';
+export interface AreaTemplate { id: string; shape: TemplateShape; x: number; y: number; sizeFt: number; angle: number; color: string; label: string }
+
+export interface LogEntry { id: string; at: number; text: string; kind: 'roll' | 'combat' | 'info' }
+
+export interface Scene extends Base, Named {
+  mapId: string; round: number; turnIndex: number; combatActive: boolean;
+  fog: { enabled: boolean; revealed: string[] };
+  templates: AreaTemplate[]; log: LogEntry[]; encounterId: string;
+}
+
+export interface Effect { id: string; name: string; roundsLeft: number | null; concentration: boolean; source: string }
+
+export type TokenKind = 'pc' | 'npc' | 'monster';
+export interface Token extends Base, Named {
+  sceneId: string; kind: TokenKind; refId: string;
+  x: number; y: number; size: number;
+  hp: number; maxHp: number; tempHp: number; ac: number;
+  initiative: number | null; initBonus: number;
+  conditions: string[]; effects: Effect[]; hidden: boolean; color: string;
+}
+
+export interface Encounter extends Base, Named {
+  creatures: { templateId: string; count: number }[]; difficulty: string; notes: string; questId: string; locationId: string;
+}
+
+export interface Session extends Base {
+  number: number; date: string; title: string; summary: string; xpAwarded: number; lootNotes: string;
+}
+
+export type EventType = 'combat' | 'discovery' | 'social' | 'travel' | 'off-table';
+export interface GameEvent extends Base {
+  sessionNumber: number; when: number; type: EventType; text: string;
+}
+
+export interface Note extends Base { title: string; body: string }
+
+export interface TableMap {
+  campaigns: Campaign; characters: Character; npcs: NPC; items: Item; locations: Location;
+  factions: Faction; quests: Quest; maps: MapRecord; scenes: Scene; tokens: Token;
+  encounters: Encounter; sessions: Session; events: GameEvent; notes: Note;
+  creatures: CreatureTemplate; spells: SpellTemplate; itemTemplates: ItemTemplate;
+}
+export type TableName = keyof TableMap;

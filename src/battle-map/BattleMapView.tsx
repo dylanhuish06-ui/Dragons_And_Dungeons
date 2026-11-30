@@ -1,0 +1,181 @@
+import { useState } from 'react';
+import { create, patch, remove } from '../data/db';
+import type { Snapshot } from '../data/campaignData';
+import type { MapRecord, Scene, TemplateShape } from '../data/types';
+import { useApp } from '../store';
+import { useElementSize } from '../shared/hooks';
+import { Btn, ConfirmBtn, Empty, Field, Modal, NumInput, RefSelect, TextInput, Toggle, pickFile } from '../shared/ui';
+import { MapCanvas, type Tool } from './MapCanvas';
+import { AddPanel, DicePanel, InitiativePanel, LogPanel, TemplatePanel, TokenPanel } from './panels';
+import { initiativeOrder } from './combat';
+
+export async function uploadMapImage(campaignId: string, file: File): Promise<MapRecord> {
+  const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  return create('maps', { campaignId, name: file.name.replace(/\.[^.]+$/, ''), image: file, width: img.naturalWidth, height: img.naturalHeight, gridSize: 70 });
+}
+
+export function BattleMapView({ snap }: { snap: Snapshot }) {
+  const sceneId = useApp((s) => s.sceneId);
+  const scene = snap.scenes.find((s) => s.id === sceneId);
+  return scene ? <SceneView key={scene.id} snap={snap} scene={scene} /> : <SceneList snap={snap} />;
+}
+
+function SceneList({ snap }: { snap: Snapshot }) {
+  const openScene = useApp((s) => s.openScene);
+  const campaignId = snap.campaigns[0].id;
+  const [name, setName] = useState('');
+  const [mapId, setMapId] = useState('');
+  const newScene = async (mid = mapId) => {
+    const s = await create('scenes', { campaignId, name: name.trim() || `Scene ${snap.scenes.length + 1}`, mapId: mid });
+    setName('');
+    openScene(s.id);
+  };
+  return (
+    <div className="scene-list">
+      <section className="card">
+        <h2>New scene</h2>
+        <div className="grid">
+          <Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Goblin ambush" /></Field>
+          <Field label="Map"><RefSelect snap={snap} table="maps" value={mapId} onChange={setMapId} empty="Blank grid" /></Field>
+        </div>
+        <div className="row wrap">
+          <Btn kind="primary" onClick={() => newScene()}>Create scene</Btn>
+          <Btn onClick={async () => { const f = await pickFile('image/*'); if (!f) return; const m = await uploadMapImage(campaignId, f); await newScene(m.id); }}>Upload a map image…</Btn>
+        </div>
+      </section>
+      <section className="card">
+        <h2>Scenes</h2>
+        {!snap.scenes.length && <Empty>No scenes yet. Create one above, or paint a map in the Map Maker.</Empty>}
+        {snap.scenes.map((s) => {
+          const n = snap.tokens.filter((t) => t.sceneId === s.id).length;
+          const map = snap.maps.find((m) => m.id === s.mapId);
+          return (
+            <div key={s.id} className="list-row">
+              <button className="linkish grow" onClick={() => openScene(s.id)}><b>{s.name}</b> <span className="muted small">· {map?.name ?? 'blank grid'} · {n} token{n === 1 ? '' : 's'}{s.combatActive ? ` · in combat, round ${s.round}` : ''}</span></button>
+              <ConfirmBtn small onConfirm={() => remove('scenes', s.id)}>Delete</ConfirmBtn>
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+
+type PanelTab = 'init' | 'token' | 'add' | 'dice' | 'areas' | 'log';
+
+function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
+  const openScene = useApp((s) => s.openScene);
+  const [boxRef, size] = useElementSize<HTMLDivElement>();
+  const [tool, setTool] = useState<Tool>('select');
+  const [brush, setBrush] = useState(2);
+  const [shape, setShape] = useState<TemplateShape>('circle');
+  const [tplSize, setTplSize] = useState(20);
+  const [selectedId, setSelectedId] = useState('');
+  const [selectedTemplate, setSelectedTemplate] = useState('');
+  const [panel, setPanel] = useState<PanelTab>('init');
+  const [playerView, setPlayerView] = useState(false);
+  const [fit, setFit] = useState(0);
+  const [settings, setSettings] = useState(false);
+  const tokens = snap.tokens.filter((t) => t.sceneId === scene.id);
+  const map = snap.maps.find((m) => m.id === scene.mapId);
+  const order = initiativeOrder(tokens);
+  const active = scene.combatActive ? order[scene.turnIndex] : undefined;
+  const selected = tokens.find((t) => t.id === selectedId);
+
+  const select = (id: string) => { setSelectedId(id); if (id) setPanel('token'); };
+  const tools: { key: Tool; label: string; title: string }[] = [
+    { key: 'select', label: '✋', title: 'Move tokens & pan' }, { key: 'ruler', label: '📏', title: 'Measure' },
+    { key: 'template', label: '🔥', title: 'Spell areas' }, { key: 'reveal', label: '☀️', title: 'Reveal fog' }, { key: 'hide', label: '🌑', title: 'Hide with fog' },
+  ];
+
+  return (
+    <div className="scene-view">
+      <div className="scene-bar">
+        <button className="linkish" onClick={() => openScene('')}>← Scenes</button>
+        <b className="scene-name">{scene.name}</b>
+        <div className="toolbar">
+          {tools.map((t) => <button key={t.key} title={t.title} className={tool === t.key ? 'active' : ''} onClick={() => { setTool(t.key); if (t.key === 'template') setPanel('areas'); if ((t.key === 'reveal' || t.key === 'hide') && !scene.fog.enabled) patch('scenes', scene.id, { fog: { ...scene.fog, enabled: true } }); }}>{t.label}</button>)}
+          {(tool === 'reveal' || tool === 'hide') && <select value={brush} onChange={(e) => setBrush(Number(e.target.value))} title="Brush size">{[1, 2, 3, 5].map((b) => <option key={b} value={b}>{b * 2 - 1}×{b * 2 - 1}</option>)}</select>}
+          <button title="Fit map" onClick={() => setFit((f) => f + 1)}>⤢</button>
+          <button title="Player view: hides secret tokens and makes fog solid" className={playerView ? 'active' : ''} onClick={() => setPlayerView(!playerView)}>👁</button>
+          <button title="Scene settings" onClick={() => setSettings(true)}>⚙️</button>
+        </div>
+      </div>
+      <div className="scene-body">
+        <div className="canvas-box" ref={boxRef}>
+          {size.width > 0 && (
+            <MapCanvas scene={scene} map={map} tokens={tokens} width={size.width} height={size.height}
+              tool={tool} brush={brush} templateShape={shape} templateSize={tplSize}
+              selectedId={selectedId} onSelect={select} selectedTemplate={selectedTemplate} onSelectTemplate={setSelectedTemplate}
+              activeTokenId={active?.id ?? ''} playerView={playerView} fitSignal={fit} />
+          )}
+          {scene.combatActive && active && <div className="turn-banner">Round {scene.round} · <b>{active.name}</b>'s turn</div>}
+        </div>
+        <aside className="side">
+          <nav className="side-tabs">
+            {([['init', 'Initiative'], ['token', 'Token'], ['add', 'Add'], ['dice', 'Dice'], ['areas', 'Areas'], ['log', 'Log']] as [PanelTab, string][]).map(([k, l]) => (
+              <button key={k} className={panel === k ? 'active' : ''} onClick={() => setPanel(k)}>{l}</button>
+            ))}
+          </nav>
+          <div className="side-body">
+            {panel === 'init' && <InitiativePanel scene={scene} tokens={tokens} onSelect={setSelectedId} selectedId={selectedId} />}
+            {panel === 'token' && <TokenPanel scene={scene} token={selected} snap={snap} />}
+            {panel === 'add' && <AddPanel scene={scene} snap={snap} />}
+            {panel === 'dice' && <DicePanel scene={scene} />}
+            {panel === 'areas' && <TemplatePanel scene={scene} selectedTemplate={selectedTemplate} onSelect={setSelectedTemplate} shape={shape} setShape={(s) => { setShape(s); setTool('template'); }} size={tplSize} setSize={setTplSize} />}
+            {panel === 'log' && <div className="panel"><LogPanel scene={scene} /></div>}
+          </div>
+        </aside>
+      </div>
+      {settings && <SceneSettings snap={snap} scene={scene} map={map} onClose={() => setSettings(false)} />}
+    </div>
+  );
+}
+
+function SceneSettings({ snap, scene, map, onClose }: { snap: Snapshot; scene: Scene; map: MapRecord | undefined; onClose: () => void }) {
+  const openScene = useApp((s) => s.openScene);
+  const openMaker = useApp((s) => s.openMaker);
+  const u = (c: Partial<Scene>) => patch('scenes', scene.id, c);
+  const um = (c: Partial<MapRecord>) => map && patch('maps', map.id, c);
+  const cols = map ? Math.ceil((map.width - map.offsetX) / map.gridSize) : 20, rows = map ? Math.ceil((map.height - map.offsetY) / map.gridSize) : 14;
+  const all: string[] = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) all.push(`${x},${y}`);
+  return (
+    <Modal title="Scene settings" onClose={onClose}>
+      <Field label="Scene name"><TextInput value={scene.name} onSave={(name) => u({ name })} /></Field>
+      <Field label="Map">
+        <div className="row">
+          <RefSelect snap={snap} table="maps" value={scene.mapId} onChange={(mapId) => u({ mapId })} empty="Blank grid" />
+          <Btn small onClick={async () => { const f = await pickFile('image/*'); if (!f) return; const m = await uploadMapImage(scene.campaignId, f); u({ mapId: m.id }); }}>Upload…</Btn>
+        </div>
+      </Field>
+      {map && (
+        <>
+          <h4>Grid</h4>
+          <p className="small muted">Match the grid to the squares printed on your map. Most VTT maps use 70 px or 100 px squares.</p>
+          <div className="grid">
+            <Field label="Square size (px)"><NumInput value={map.gridSize} min={10} onSave={(gridSize) => um({ gridSize: Math.max(10, gridSize) })} /></Field>
+            <Field label="Feet per square"><NumInput value={map.feetPerCell} min={1} onSave={(feetPerCell) => um({ feetPerCell })} /></Field>
+            <Field label="Offset X (px)"><NumInput value={map.offsetX} onSave={(offsetX) => um({ offsetX })} /></Field>
+            <Field label="Offset Y (px)"><NumInput value={map.offsetY} onSave={(offsetY) => um({ offsetY })} /></Field>
+          </div>
+          <div className="row wrap">
+            {[50, 70, 100, 140].map((g) => <Btn key={g} small onClick={() => um({ gridSize: g })}>{g}px</Btn>)}
+            {map.makerData && <Btn small onClick={() => openMaker(map.id)}>Edit in Map Maker</Btn>}
+          </div>
+        </>
+      )}
+      <h4>Fog of war</h4>
+      <div className="row wrap">
+        <Toggle label="Fog on" value={scene.fog.enabled} onChange={(enabled) => u({ fog: { ...scene.fog, enabled } })} />
+        <Btn small onClick={() => u({ fog: { enabled: true, revealed: [] } })}>Hide everything</Btn>
+        <Btn small onClick={() => u({ fog: { enabled: true, revealed: all } })}>Reveal everything</Btn>
+      </div>
+      <h4>Danger zone</h4>
+      <div className="row wrap">
+        <ConfirmBtn small onConfirm={async () => { for (const t of snap.tokens.filter((t) => t.sceneId === scene.id && t.kind === 'monster')) await remove('tokens', t.id); }}>Remove all monsters</ConfirmBtn>
+        <ConfirmBtn small onConfirm={async () => { await remove('scenes', scene.id); onClose(); openScene(''); }}>Delete scene</ConfirmBtn>
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,51 @@
+# Dragons And Dungeons
+
+A personal Dungeon Master toolkit: **Battle Map**, **Map Maker** and **Campaign Brain**, sharing one data layer, plus an SRD compendium.
+
+Version 1.0. See `BUILD_SPEC.md` for scope, the data model and what's next.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # unit tests (dice, combat rules, mentions, prep, export/import)
+npm run build    # production build in dist/
+```
+
+Everything is stored in the browser (IndexedDB) on the device you use. Use **Campaign ▾ → Export to file** to back up or move a campaign.
+
+## What's in v1.0
+
+**Battle Map**
+- Scenes with an uploaded map image, a Map Maker map, or a blank grid. Grid size, offset and feet per square are all adjustable.
+- Tokens for PCs, NPCs and SRD or homebrew monsters. Copies are auto-numbered. Tokens snap to the grid and are sized by creature size.
+- HP with damage, heal and temp HP. Temp HP absorbs damage first. PC hit points stay in sync with their character sheet.
+- 15 SRD conditions, plus timed effects that count down each turn and expire on their own. Concentration effects prompt for a save DC when the creature takes damage.
+- Initiative: roll for everyone, edit by hand, step through turns and rounds. Ending combat logs it to the current session with everyone involved linked.
+- Spell areas (circle, cone, line, square), which you can look up by spell name.
+- Fog of war with reveal and hide brushes.
+- Ruler that measures with 5-ft diagonals.
+- Dice roller that understands expressions like `2d6+3`, plus advantage, disadvantage and `4d6kh3`.
+- Player view: hidden tokens disappear and fog turns solid.
+- Pinch to zoom and drag to pan on touch screens.
+
+**Map Maker**
+- Paint 9 terrain types, drop 12 kinds of props, and draw walls along grid lines.
+- Undo, resize the map, and download it as a PNG.
+- Send to Battle Map turns the map into a new scene in one tap.
+
+**Campaign Brain**
+- PCs, NPCs, items, locations, factions, quests, sessions with event timelines, encounters and notes.
+- Type `@` in any text field to link a record. Every record lists where it's mentioned.
+- Items: track owners, attunement (warns past 3 per PC), charges and identified status, or base one on a compendium item.
+- Encounter builder rates difficulty with 2014 DMG XP thresholds and places the creatures on any scene.
+- Prep view suggests what to plan next, based on open quests, NPCs who came up last session, hostile factions, unidentified items, wounded PCs and quests nobody has touched in a while.
+- Search across the whole campaign, and export or import a campaign as a single JSON file.
+
+**Compendium**
+- SRD 5.1: 334 monsters, 319 spells, 476 items and magic items, and 15 conditions, all searchable and filterable.
+- Create homebrew monsters, spells and items; they're saved with the campaign.
+
+## Licence note
+Includes material from the System Reference Document 5.1 by Wizards of the Coast LLC, licensed under CC-BY-4.0. Data structured by the 5e-bits/5e-database project.
