@@ -9,6 +9,7 @@ import { MapCanvas, type Tool, type WallMode } from './MapCanvas';
 import { computeVisible, gridDims, wallsOf } from './vision';
 import { Select } from '../shared/ui';
 import { LivePanel } from '../live/LivePanel';
+import { RelevantView } from '../campaign/RelevantView';
 import { AddPanel, DicePanel, InitiativePanel, LogPanel, TemplatePanel, TokenPanel } from './panels';
 import { initiativeOrder } from './combat';
 import { Icon, type IconName } from '../shared/icons';
@@ -68,7 +69,7 @@ function SceneList({ snap }: { snap: Snapshot }) {
   );
 }
 
-type PanelTab = 'init' | 'token' | 'add' | 'dice' | 'areas' | 'log' | 'live';
+type PanelTab = 'init' | 'token' | 'add' | 'dice' | 'areas' | 'log' | 'live' | 'info';
 
 function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
   const openScene = useApp((s) => s.openScene);
@@ -97,9 +98,9 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
 
   const select = (id: string) => { setSelectedId(id); if (id) setPanel('token'); };
   const tools: { key: Tool; label: IconName; title: string }[] = [
-    { key: 'select', label: 'hand', title: 'Move tokens & pan' }, { key: 'ruler', label: 'ruler', title: 'Measure' },
-    { key: 'template', label: 'flame', title: 'Spell areas' }, { key: 'wall', label: 'wall', title: 'Walls and doors' },
-    { key: 'reveal', label: 'sun', title: 'Reveal fog' }, { key: 'hide', label: 'moon', title: 'Hide with fog' },
+    { key: 'select', label: 'hand', title: 'Move tokens and drag the map. Double-click to ping the player screen' }, { key: 'ruler', label: 'ruler', title: 'Measure distance in feet (drag across the map)' },
+    { key: 'template', label: 'flame', title: 'Spell areas: tap to place, drag to aim cones and lines' }, { key: 'wall', label: 'wall', title: 'Walls and doors: drag between grid corners; click a door to open it' },
+    { key: 'reveal', label: 'sun', title: 'Reveal fog: paint to show players more of the map' }, { key: 'hide', label: 'moon', title: 'Hide with fog: paint to cover parts of the map' },
   ];
 
   return (
@@ -108,13 +109,13 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
         <button className="linkish" onClick={() => openScene('')}><Icon name="back" size={16} /> Scenes</button>
         <b className="scene-name">{scene.name}</b>
         <div className="toolbar">
-          {tools.map((t) => <button key={t.key} title={t.title} className={tool === t.key ? 'active' : ''} onClick={() => { setTool(t.key); if (t.key === 'template') setPanel('areas'); if ((t.key === 'reveal' || t.key === 'hide') && !scene.fog.enabled) patch('scenes', scene.id, { fog: { ...scene.fog, enabled: true } }); }}><Icon name={t.label} /></button>)}
+          {tools.map((t) => <button key={t.key} data-tip={t.title} className={tool === t.key ? 'active' : ''} onClick={() => { setTool(t.key); if (t.key === 'template') setPanel('areas'); if ((t.key === 'reveal' || t.key === 'hide') && !scene.fog.enabled) patch('scenes', scene.id, { fog: { ...scene.fog, enabled: true } }); }}><Icon name={t.label} /></button>)}
           {tool === 'wall' && <select value={wallMode} onChange={(e) => setWallMode(e.target.value as WallMode)} title="Wall tool"><option value="wall">Draw walls</option><option value="door">Draw doors</option><option value="erase">Erase</option></select>}
           {(tool === 'reveal' || tool === 'hide') && <select value={brush} onChange={(e) => setBrush(Number(e.target.value))} title="Brush size">{[1, 2, 3, 5].map((b) => <option key={b} value={b}>{b * 2 - 1}×{b * 2 - 1}</option>)}</select>}
-          <button title="Fit map" onClick={() => setFit((f) => f + 1)}><Icon name="fit" /></button>
-          <button title="Player view: hides secret tokens and makes fog solid" className={playerView ? 'active' : ''} onClick={() => setPlayerView(!playerView)}><Icon name="eye" /></button>
-          <button title="Player screen (iPad or TV)" className={onTv ? 'active' : ''} onClick={() => setTvOpen(true)}><Icon name="tv" /></button>
-          <button title="Scene settings" onClick={() => setSettings(true)}><Icon name="gear" /></button>
+          <button data-tip="Fit the whole map on screen" onClick={() => setFit((f) => f + 1)}><Icon name="fit" /></button>
+          <button data-tip="Preview what players see: hidden tokens vanish and fog goes solid" className={playerView ? 'active' : ''} onClick={() => setPlayerView(!playerView)}><Icon name="eye" /></button>
+          <button data-tip="Player screen for the iPad or TV" title="Player screen (iPad or TV)" className={onTv ? 'active' : ''} onClick={() => setTvOpen(true)}><Icon name="tv" /></button>
+          <button data-tip="Scene settings: map, grid, fog and line of sight" title="Scene settings" onClick={() => setSettings(true)}><Icon name="gear" /></button>
         </div>
       </div>
       <div className="scene-body">
@@ -131,8 +132,8 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
         </div>
         <aside className="side">
           <nav className="side-tabs">
-            {([['init', 'Initiative'], ['token', 'Token'], ['add', 'Add'], ['dice', 'Dice'], ['areas', 'Areas'], ['log', 'Log'], ['live', 'Live']] as [PanelTab, string][]).map(([k, l]) => (
-              <button key={k} className={panel === k ? 'active' : ''} onClick={() => setPanel(k)}>{l}</button>
+            {([['init', 'Initiative', 'Turn order, rounds and combat'], ['token', 'Token', 'HP, conditions and effects for the selected token'], ['add', 'Add', 'Put PCs, NPCs, monsters or a whole encounter on the map'], ['dice', 'Dice', 'Roll anything: 2d6+3, advantage, disadvantage'], ['areas', 'Areas', 'Spell areas: circles, cones, lines and cubes'], ['log', 'Log', 'Everything rolled and done in this scene'], ['info', 'Info', 'Right now: the people, quests and items most relevant to where the party is'], ['live', 'Live', 'Listen to the table and get battle maps as fights start']] as [PanelTab, string, string][]).map(([k, l, tip]) => (
+              <button key={k} className={panel === k ? 'active' : ''} onClick={() => setPanel(k)} data-tip={tip}>{l}</button>
             ))}
           </nav>
           <div className="side-body">
@@ -143,6 +144,7 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
             {panel === 'areas' && <TemplatePanel scene={scene} selectedTemplate={selectedTemplate} onSelect={setSelectedTemplate} shape={shape} setShape={(s) => { setShape(s); setTool('template'); }} size={tplSize} setSize={setTplSize} />}
             {panel === 'log' && <div className="panel"><LogPanel scene={scene} /></div>}
             {panel === 'live' && <LivePanel snap={snap} compact />}
+            {panel === 'info' && <RelevantView snap={snap} compact />}
           </div>
         </aside>
       </div>

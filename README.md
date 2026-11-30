@@ -94,5 +94,10 @@ Everything is stored in the browser (IndexedDB) on the device you use. Use **Cam
 - SRD 5.1: 334 monsters, 319 spells, 476 items and magic items, and 15 conditions, all searchable and filterable.
 - Create homebrew monsters, spells and items; they're saved with the campaign.
 
+## v1.5: the DM's screen
+- **Right now** (Campaign → Right now, and the battle map's Info tab): pick where the party is (or let it work it out from recent sessions) and see the people, quests, items and nearby places that matter most, each with the reasons it's there. Names heard at the table by Listen push things up.
+- **Hover tips** on every tool, tab and button; condition buttons show the SRD rule; hover a token for HP, AC, conditions and effects.
+- A D&D-themed skin: leather and gilt, Cinzel headings, red-lacquer actions.
+
 ## Licence note
 Includes material from the System Reference Document 5.1 by Wizards of the Coast LLC, licensed under CC-BY-4.0. Data structured by the 5e-bits/5e-database project.

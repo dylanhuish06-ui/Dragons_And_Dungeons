@@ -53,13 +53,17 @@ export function Icon({ name, size = 18, className }: { name: IconName; size?: nu
   );
 }
 
-/** A small illustrated die used as the brand mark. */
+/** The brand mark: a d20, red with gilt edges. */
 export function BrandMark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M16 2l12.5 7v14L16 30 3.5 23V9z" fill="#8e2a24" stroke="#c9a45c" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="M3.5 9L16 16l12.5-7M16 16v14" fill="none" stroke="#c9a45c" strokeWidth="1.2" strokeLinejoin="round" opacity=".8" />
-      <path d="M16 6.5l4 6.5h-8z" fill="#ece3cf" opacity=".9" />
+      <defs>
+        <linearGradient id="d20g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#c8463a" /><stop offset="1" stopColor="#6e1a16" /></linearGradient>
+      </defs>
+      <path d="M16 1.5l12.6 7.3v14.4L16 30.5 3.4 23.2V8.8z" fill="url(#d20g)" stroke="#e8c877" strokeWidth="1.3" strokeLinejoin="round" />
+      <path d="M16 7.5l7.2 12.3H8.8z" fill="#a8302a" stroke="#e8c877" strokeWidth="1" strokeLinejoin="round" />
+      <path d="M16 1.5v6M3.4 8.8l5.4 11M28.6 8.8l-5.4 11M8.8 19.8L3.4 23.2M23.2 19.8l5.4 3.4M8.8 19.8L16 30.5l7.2-10.7M16 7.5L3.4 8.8M16 7.5l12.6 1.3" fill="none" stroke="#e8c877" strokeWidth=".8" opacity=".7" />
+      <text x="16" y="17.6" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#fff1dc" fontFamily="Cinzel, Georgia, serif">20</text>
     </svg>
   );
 }

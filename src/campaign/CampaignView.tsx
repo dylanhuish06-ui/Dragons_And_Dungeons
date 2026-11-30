@@ -9,9 +9,25 @@ import { prepSuggestions } from './prep';
 import { Icon, type IconName } from '../shared/icons';
 import { ImportPcModal } from '../import/ImportPcModal';
 import { ClaudePrep } from './ClaudePrep';
+import { RelevantView } from './RelevantView';
+
+const SECTION_TIPS: Record<string, string> = {
+  relevant: 'What matters right now: where the party is, and the people, quests and items most likely to come up',
+  prep: 'Plan the next session: suggestions, Claude prep, quick log and the party at a glance',
+  sessions: 'Each session with its recap and a timeline of what happened',
+  characters: 'Player characters: stats, HP, inventory and attunement',
+  npcs: 'Everyone the party meets, with secrets only you can see',
+  quests: 'Open threads and their next steps',
+  items: 'Loot and magic items: who has them, charges and attunement',
+  locations: 'Places, with read-aloud descriptions and who is there',
+  factions: 'Groups, their goals and how they feel about the party',
+  encounters: 'Prepared fights with difficulty worked out for your party',
+  notes: 'Anything else. Type @ to link people, places and items',
+  search: 'Find anything in this campaign',
+};
 
 const SECTIONS: { key: CampaignSection; label: string; icon: IconName }[] = [
-  { key: 'prep', label: 'Prep', icon: 'compass' }, { key: 'sessions', label: 'Sessions', icon: 'scroll' },
+  { key: 'relevant', label: 'Right now', icon: 'eye' }, { key: 'prep', label: 'Prep', icon: 'compass' }, { key: 'sessions', label: 'Sessions', icon: 'scroll' },
   { key: 'characters', label: 'PCs', icon: 'shield' }, { key: 'npcs', label: 'NPCs', icon: 'user' },
   { key: 'quests', label: 'Quests', icon: 'quest' }, { key: 'items', label: 'Items', icon: 'gem' },
   { key: 'locations', label: 'Places', icon: 'pin' }, { key: 'factions', label: 'Factions', icon: 'flag' },
@@ -50,8 +66,9 @@ export function CampaignView({ snap }: { snap: Snapshot }) {
   return (
     <div className={'campaign' + (selId && table ? ' has-detail' : '')}>
       <nav className="subnav">
-        {SECTIONS.map((s) => <button key={s.key} className={section === s.key ? 'active' : ''} onClick={() => openSection(s.key)}><Icon name={s.icon} /> <span>{s.label}</span></button>)}
+        {SECTIONS.map((s) => <button key={s.key} className={section === s.key ? 'active' : ''} onClick={() => openSection(s.key)} data-tip={SECTION_TIPS[s.key]}><Icon name={s.icon} /> <span>{s.label}</span></button>)}
       </nav>
+      {section === 'relevant' && <RelevantView snap={snap} />}
       {section === 'prep' && <PrepView snap={snap} />}
       {section === 'search' && <SearchView snap={snap} />}
       {table && <ListDetail snap={snap} section={section} table={table} selId={selId} />}

@@ -49,6 +49,8 @@ export interface Campaign extends Base, Named {
   ruleset: '2014' | '2024'; description: string; currentSessionNumber: number;
   /** What the players' TV screen shows. */
   tv?: TvState;
+  /** Where the party is right now (blank = work it out from recent sessions). */
+  currentLocationId?: string;
 }
 
 export interface Abilities { str: number; dex: number; con: number; int: number; wis: number; cha: number }

@@ -115,6 +115,7 @@ export function MapCanvas(p: CanvasProps) {
   const pinch = useRef<{ dist: number; center: { x: number; y: number } } | null>(null);
   const [, setFontsReady] = useState(false);
   const [pingVisible, setPingVisible] = useState(false);
+  const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
   const pingAt = p.ping?.at ?? 0;
   useEffect(() => {
     if (!pingAt || Date.now() - pingAt > 4000) { setPingVisible(false); return; }
@@ -241,7 +242,9 @@ export function MapCanvas(p: CanvasProps) {
   const showWallLines = !p.playerView && (tool === 'wall' || !map?.makerData);
   const rulerFt = ruler ? gridDistanceFt(Math.round((ruler.x2 - ruler.x1) / grid), Math.round((ruler.y2 - ruler.y1) / grid), fpc) : 0;
 
+  const hovered = hover ? tokens.find((t) => t.id === hover.id) : undefined;
   return (
+    <>
     <Stage ref={stageRef} width={width} height={height} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}
       draggable={tool === 'select' && !p.readOnly}
       onDragEnd={(e) => { if (e.target === stageRef.current) setView((v) => ({ ...v, x: e.target.x(), y: e.target.y() })); }}
@@ -249,7 +252,7 @@ export function MapCanvas(p: CanvasProps) {
       onDblTap={() => { const pt = toMap(); if (pt && p.onPing && !p.readOnly) p.onPing(pt.x, pt.y); }}
       onWheel={onWheel} onMouseDown={onDown} onTouchStart={onDown} onMouseMove={onMove} onTouchMove={onTouchMove}
       onMouseUp={onUp} onTouchEnd={() => { pinch.current = null; onUp(); }}
-      style={{ background: '#141821', touchAction: 'none', cursor: tool === 'select' ? 'grab' : 'crosshair' }}>
+      style={{ background: '#110c0a', touchAction: 'none', cursor: tool === 'select' ? 'grab' : 'crosshair' }}>
       <Layer listening={false}>
         {src ? <KImage image={src} width={mapW} height={mapH} /> : <Rect width={mapW} height={mapH} fill="#232a38" />}
         <Shape sceneFunc={(ctx, shape) => {
@@ -281,6 +284,8 @@ export function MapCanvas(p: CanvasProps) {
             <Group key={t.id} x={ox + t.x * grid + size / 2} y={oy + t.y * grid + size / 2} draggable={tool === 'select' && !p.readOnly}
               opacity={t.hidden ? 0.5 : 1}
               onClick={() => p.onSelect(t.id)} onTap={() => p.onSelect(t.id)}
+              onMouseEnter={(e) => { if (p.readOnly) return; const pos = e.target.getStage()?.getPointerPosition(); if (pos) setHover({ id: t.id, x: pos.x, y: pos.y }); }}
+              onMouseLeave={() => setHover(null)}
               onDragStart={() => p.onSelect(t.id)} onDragEnd={(e) => moveToken(t, e.target)}>
               {active && <Circle radius={r + 9} stroke="#e8c877" strokeWidth={3} dash={[10, 6]} shadowColor="#e8c877" shadowBlur={10} />}
               <Circle radius={r + 3} fill="rgba(10,12,18,.55)" />
@@ -349,5 +354,15 @@ export function MapCanvas(p: CanvasProps) {
         )}
       </Layer>
     </Stage>
+    {hovered && hover && !p.readOnly && (
+      <div className="token-hover" style={{ left: Math.min(width - 230, hover.x + 16), top: Math.max(8, hover.y - 20) }}>
+        <b>{hovered.name}</b>
+        <span>{hovered.hp}/{hovered.maxHp} HP{hovered.tempHp ? ` +${hovered.tempHp}` : ''} · AC {hovered.ac}{hovered.initiative !== null ? ` · Init ${hovered.initiative}` : ''}</span>
+        {hovered.conditions.length > 0 && <span className="cond-names">{hovered.conditions.join(', ')}</span>}
+        {hovered.effects.length > 0 && <span className="eff-names">{hovered.effects.map((e) => `${e.name}${e.roundsLeft ? ` (${e.roundsLeft})` : ''}`).join(', ')}</span>}
+        {hovered.hidden && <span className="muted">Hidden from players</span>}
+      </div>
+    )}
+    </>
   );
 }

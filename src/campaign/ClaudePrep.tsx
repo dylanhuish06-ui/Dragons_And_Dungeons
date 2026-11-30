@@ -63,7 +63,7 @@ export function ClaudePrep({ snap }: { snap: Snapshot }) {
     <section className="card claude-prep">
       <h2>Prep with Claude</h2>
       <div className="prep-kinds">
-        {PREP_KINDS.map((k) => <button key={k.key} className={kind === k.key ? 'active' : ''} onClick={() => setKind(k.key)}>{k.label}</button>)}
+        {PREP_KINDS.map((k) => <button key={k.key} className={kind === k.key ? 'active' : ''} onClick={() => setKind(k.key)} data-tip={k.hint}>{k.label}</button>)}
       </div>
       <p className="small muted">{label.hint} Claude reads your party, quests, NPCs, places and recent sessions.</p>
       <textarea rows={2} value={extra} onChange={(e) => setExtra(e.target.value)}

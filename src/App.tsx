@@ -12,14 +12,15 @@ import { BattleMapView } from './battle-map/BattleMapView';
 import { MapMakerView } from './map-maker/MapMakerView';
 import { seedDemoCampaign, ambushMap } from './data/demo';
 import { LiveIndicator } from './live/LivePanel';
+import { TooltipLayer } from './shared/Tooltip';
 import { renderMaker } from './map-maker/render';
 import { Icon, BrandMark, type IconName } from './shared/icons';
 
-const TABS: { key: Tab; label: string; icon: IconName }[] = [
-  { key: 'table', label: 'Battle Map', icon: 'map' },
-  { key: 'maker', label: 'Map Maker', icon: 'brush' },
-  { key: 'campaign', label: 'Campaign', icon: 'book' },
-  { key: 'compendium', label: 'Compendium', icon: 'claw' },
+const TABS: { key: Tab; label: string; icon: IconName; tip: string }[] = [
+  { key: 'table', label: 'Battle Map', icon: 'map', tip: 'Run the fight: tokens, initiative, fog, spell areas, dice and the player screen' },
+  { key: 'maker', label: 'Map Maker', icon: 'brush', tip: 'Generate battle maps from a description, or paint your own' },
+  { key: 'campaign', label: 'Campaign', icon: 'book', tip: 'Your party, NPCs, quests, loot, sessions and notes, all linked' },
+  { key: 'compendium', label: 'Compendium', icon: 'claw', tip: 'Every SRD monster, spell, item and condition, plus your homebrew' },
 ];
 
 export default function App() {
@@ -48,10 +49,10 @@ export default function App() {
       <header className="topbar">
         <div className="brand"><BrandMark /> <span>Dragons And Dungeons</span></div>
         <nav className="tabs">
-          {TABS.map((t) => <button key={t.key} className={tab === t.key ? 'active' : ''} onClick={() => go(t.key)}><Icon name={t.icon} size={20} className="ico" /><span className="lbl">{t.label}</span></button>)}
+          {TABS.map((t) => <button key={t.key} className={tab === t.key ? 'active' : ''} onClick={() => go(t.key)} data-tip={t.tip}><Icon name={t.icon} size={20} className="ico" /><span className="lbl">{t.label}</span></button>)}
         </nav>
         <LiveIndicator />
-        <button className="campaign-btn" onClick={() => setManage(true)} title="Switch or manage campaigns"><span>{current.name}</span> <Icon name="down" size={14} /></button>
+        <button className="campaign-btn" onClick={() => setManage(true)} data-tip="Switch campaigns, export a backup, or start a new one"><span>{current.name}</span> <Icon name="down" size={14} /></button>
       </header>
       <main className="main">
         {tab === 'campaign' && <CampaignView snap={snap} />}
@@ -67,6 +68,7 @@ export default function App() {
       )}
       {manage && <CampaignManager onClose={() => setManage(false)} />}
       {toast && <div className="toast">{toast}</div>}
+      <TooltipLayer />
     </div>
   );
 }

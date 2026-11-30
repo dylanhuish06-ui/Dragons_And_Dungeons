@@ -4,9 +4,9 @@ import { titleOf, TYPE_OF_TABLE, type Snapshot } from '../data/campaignData';
 import type { TableName } from '../data/types';
 import { useApp } from '../store';
 
-export function Btn(p: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'danger' | 'ghost' | 'default'; small?: boolean; title?: string; disabled?: boolean; active?: boolean; type?: 'button' | 'submit' }) {
+export function Btn(p: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'danger' | 'ghost' | 'default'; small?: boolean; title?: string; tip?: string; disabled?: boolean; active?: boolean; type?: 'button' | 'submit' }) {
   const cls = ['btn', p.kind && p.kind !== 'default' ? `btn-${p.kind}` : '', p.small ? 'btn-sm' : '', p.active ? 'active' : ''].join(' ');
-  return <button type={p.type ?? 'button'} className={cls} onClick={p.onClick} title={p.title} disabled={p.disabled}>{p.children}</button>;
+  return <button type={p.type ?? 'button'} className={cls} onClick={p.onClick} data-tip={p.tip ?? p.title} disabled={p.disabled}>{p.children}</button>;
 }
 
 export function ConfirmBtn(p: { children: ReactNode; onConfirm: () => void; small?: boolean; label?: string }) {

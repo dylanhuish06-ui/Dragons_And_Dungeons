@@ -9,6 +9,10 @@ import { StatBlock } from '../compendium/StatBlock';
 import { CompendiumPicker, useCompendium } from '../compendium/Picker';
 import { useApp } from '../store';
 import { Icon } from '../shared/icons';
+import { useSrd } from '../shared/hooks';
+
+const condTip = (desc?: string) => { const t = (desc ?? '').replace(/^- /gm, '').replace(/\n+/g, ' '); return t.length > 280 ? t.slice(0, 278) + '…' : t; };
+const DICE_TIPS: Record<string, string> = { '2d20kh1': 'Advantage: roll two d20s, keep the higher', '2d20kl1': 'Disadvantage: roll two d20s, keep the lower', '4d6kh3': 'Ability score: roll 4d6, drop the lowest', '1d100': 'Percentile dice' };
 import { applyDamage, applyHeal, applyTempHp, concentrationDc, initiativeOrder, nextTurn, prevTurn, tickEffects } from './combat';
 import { addMonsterTokens, addNpcToken, addPcToken, endCombat, logScene, rollInitiativeAll } from './actions';
 
@@ -84,6 +88,7 @@ export function TokenPanel({ scene, token, snap }: { scene: Scene; token: Token 
   const [effConc, setEffConc] = useState(false);
   const [showStats, setShowStats] = useState(true);
   const monsters = useCompendium('monsters');
+  const srd = useSrd();
   const openDrawer = useApp((s) => s.openDrawer);
   const notify = useApp((s) => s.notify);
   if (!token) return <div className="panel"><Empty>Tap a token on the map to manage it.</Empty></div>;
@@ -135,7 +140,7 @@ export function TokenPanel({ scene, token, snap }: { scene: Scene; token: Token 
       </div>
       <h4>Conditions</h4>
       <div className="cond-grid">
-        {CONDITION_NAMES.map((c) => <button key={c} className={'cond' + (t.conditions.includes(c) ? ' on' : '')} onClick={() => toggleCond(c)}>{c}</button>)}
+        {CONDITION_NAMES.map((c) => <button key={c} className={'cond' + (t.conditions.includes(c) ? ' on' : '')} onClick={() => toggleCond(c)} data-tip-title={c} data-tip={condTip(srd?.conditions.find((x) => x.name === c)?.desc)}>{c}</button>)}
       </div>
       <h4>Effects</h4>
       {t.effects.map((e) => (
@@ -229,7 +234,7 @@ export function DicePanel({ scene }: { scene: Scene }) {
       {err && <p className="warn small">{err}</p>}
       <div className="dice-grid">
         {['1d4', '1d6', '1d8', '1d10', '1d12', '1d20', '1d100', '2d20kh1', '2d20kl1', '4d6kh3'].map((d) => (
-          <Btn key={d} small onClick={() => { setExpr(d); doRoll(d); }}>{d === '2d20kh1' ? 'Adv' : d === '2d20kl1' ? 'Dis' : d === '4d6kh3' ? 'Stat' : d.slice(1)}</Btn>
+          <Btn key={d} small tip={DICE_TIPS[d] ?? `Roll ${d}`} onClick={() => { setExpr(d); doRoll(d); }}>{d === '2d20kh1' ? 'Adv' : d === '2d20kl1' ? 'Dis' : d === '4d6kh3' ? 'Stat' : d.slice(1)}</Btn>
         ))}
       </div>
       <LogPanel scene={scene} only="roll" />

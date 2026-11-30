@@ -39,6 +39,13 @@ const partyContext = (snap: Snapshot) => {
   return pcs ? `Party: ${pcs}.` : '';
 };
 
+const FEATURE_TIPS: Record<string, string> = {
+  road: 'A winding dirt road across the map', river: 'A river cutting through; crossing it costs movement', pond: 'A pond or pool to fight around', bridge: 'A wooden bridge where the road meets the river',
+  clearing: 'An open clearing in the middle', campfire: 'A campfire that lights up the dark', camp: 'Tents, crates and a fire: someone lives here', cliffs: 'Solid rock along one edge',
+  ruins: 'Broken walls, pillars and a statue', graveyard: 'Rows of statues and bones', altar: 'An altar flanked by braziers', lava: 'A pool of glowing lava',
+  treasure: 'Chests worth fighting over', stairs: 'Stairs up or down', torches: 'Torches on the walls for light', pillars: 'Pillars for cover in the big room',
+};
+
 function SpecEditor({ spec, onChange }: { spec: MapSpec; onChange: (s: MapSpec) => void }) {
   const u = (c: Partial<MapSpec>) => onChange({ ...spec, ...c });
   const toggle = (f: string) => u({ features: spec.features.includes(f) ? spec.features.filter((x) => x !== f) : [...spec.features, f] });
@@ -56,7 +63,7 @@ function SpecEditor({ spec, onChange }: { spec: MapSpec; onChange: (s: MapSpec) 
         <Field label={`Cover and clutter: ${Math.round(spec.density * 100)}%`}><input type="range" min={0} max={1} step={0.05} value={spec.density} onChange={(e) => u({ density: Number(e.target.value) })} /></Field>
       </div>
       <div className="feature-chips">
-        {FEATURES.map((f) => <button key={f} className={spec.features.includes(f) ? 'on' : ''} onClick={() => toggle(f)}>{f}</button>)}
+        {FEATURES.map((f) => <button key={f} className={spec.features.includes(f) ? 'on' : ''} onClick={() => toggle(f)} data-tip={FEATURE_TIPS[f]}>{f}</button>)}
       </div>
       {(spec.areas.length > 0 || spec.props.length > 0) && <p className="small muted">Plus {spec.areas.length} set piece{spec.areas.length === 1 ? '' : 's'} and {spec.props.length} placed object{spec.props.length === 1 ? '' : 's'} from the design.</p>}
       {spec.notes && <p className="small design-notes">{spec.notes}</p>}

@@ -3,7 +3,7 @@ import type { TableName } from './data/types';
 import type { MapSpec } from './map-maker/generate';
 
 export type Tab = 'table' | 'maker' | 'campaign' | 'compendium';
-export type CampaignSection = 'prep' | 'characters' | 'npcs' | 'items' | 'locations' | 'factions' | 'quests' | 'sessions' | 'notes' | 'encounters' | 'search';
+export type CampaignSection = 'relevant' | 'prep' | 'characters' | 'npcs' | 'items' | 'locations' | 'factions' | 'quests' | 'sessions' | 'notes' | 'encounters' | 'search';
 
 const LS = 'dnd.campaignId';
 const read = () => { try { return localStorage.getItem(LS) || ''; } catch { return ''; } };

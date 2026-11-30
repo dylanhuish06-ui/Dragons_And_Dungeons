@@ -204,8 +204,8 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
       <div className="maker-body">
         <aside className="maker-tools">
           <div className="seg">
-            {([['paint', 'Paint', 'brush'], ['fill', 'Fill', 'bucket'], ['stamp', 'Props', 'stamp'], ['erase', 'Erase', 'eraser'], ['wall', 'Wall', 'wall'], ['door', 'Door', 'door'], ['unwall', 'Remove wall', 'scissors']] as [MTool, string, IconName][]).map(([k, l, ic]) => (
-              <button key={k} className={tool === k ? 'active' : ''} onClick={() => setTool(k)}><Icon name={ic} size={16} /> {l}</button>
+            {([['paint', 'Paint', 'brush', 'Paint terrain square by square'], ['fill', 'Fill', 'bucket', 'Cover the whole map in one terrain'], ['stamp', 'Props', 'stamp', 'Place trees, furniture, fires and more'], ['erase', 'Erase', 'eraser', 'Remove props'], ['wall', 'Wall', 'wall', 'Drag along grid lines to build walls; they block sight'], ['door', 'Door', 'door', 'Drag along a grid line to add a door'], ['unwall', 'Remove wall', 'scissors', 'Drag along a wall to knock it down']] as [MTool, string, IconName, string][]).map(([k, l, ic, tip]) => (
+              <button key={k} className={tool === k ? 'active' : ''} onClick={() => setTool(k)} data-tip={tip}><Icon name={ic} size={16} /> {l}</button>
             ))}
           </div>
           {(tool === 'paint' || tool === 'fill') && (
