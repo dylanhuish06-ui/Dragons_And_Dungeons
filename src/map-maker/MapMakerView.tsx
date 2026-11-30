@@ -4,9 +4,22 @@ import type { Snapshot } from '../data/campaignData';
 import type { MakerData, MapRecord } from '../data/types';
 import { useApp } from '../store';
 import { Btn, ConfirmBtn, Empty, Field, NumInput, TextInput, saveFile } from '../shared/ui';
-import { TERRAIN, STAMPS, STAMP_ICON, emptyMaker, renderMaker, canvasToBlob } from './render';
+import { Icon, type IconName } from '../shared/icons';
+import { TERRAIN, STAMPS, emptyMaker, renderMaker, canvasToBlob, drawStamp } from './render';
 
 const CELL = 36;
+
+function StampPreview({ kind }: { kind: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current; if (!c) return;
+    const ctx = c.getContext('2d')!;
+    ctx.clearRect(0, 0, 48, 48);
+    ctx.fillStyle = '#5b8a3a'; ctx.fillRect(0, 0, 48, 48);
+    drawStamp(ctx, kind, 24, 24, 44);
+  }, [kind]);
+  return <canvas ref={ref} width={48} height={48} className="stamp-prev" />;
+}
 type MTool = 'paint' | 'fill' | 'stamp' | 'erase' | 'wall' | 'unwall';
 
 export function MapMakerView({ snap }: { snap: Snapshot }) {
@@ -167,16 +180,16 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
   return (
     <div className="maker">
       <div className="scene-bar">
-        <button className="linkish" onClick={() => openMaker('')}>← Maps</button>
+        <button className="linkish" onClick={() => openMaker('')}><Icon name="back" size={16} /> Maps</button>
         <div className="grow"><TextInput value={map.name} onSave={(name) => patch('maps', map.id, { name })} /></div>
-        <Btn small onClick={undo} disabled={!history.current.length}>↶ Undo</Btn>
+        <Btn small onClick={undo} disabled={!history.current.length}><Icon name="undo" size={16} /> Undo</Btn>
         <Btn small kind="primary" onClick={sendToBattleMap}>Send to Battle Map</Btn>
       </div>
       <div className="maker-body">
         <aside className="maker-tools">
           <div className="seg">
-            {([['paint', '🖌 Paint'], ['fill', '🪣 Fill'], ['stamp', '📌 Stamp'], ['erase', '🧽 Erase'], ['wall', '🧱 Wall'], ['unwall', '✂ Unwall']] as [MTool, string][]).map(([k, l]) => (
-              <button key={k} className={tool === k ? 'active' : ''} onClick={() => setTool(k)}>{l}</button>
+            {([['paint', 'Paint', 'brush'], ['fill', 'Fill', 'bucket'], ['stamp', 'Props', 'stamp'], ['erase', 'Erase', 'eraser'], ['wall', 'Wall', 'wall'], ['unwall', 'Remove wall', 'scissors']] as [MTool, string, IconName][]).map(([k, l, ic]) => (
+              <button key={k} className={tool === k ? 'active' : ''} onClick={() => setTool(k)}><Icon name={ic} size={16} /> {l}</button>
             ))}
           </div>
           {(tool === 'paint' || tool === 'fill') && (
@@ -191,7 +204,7 @@ function MakerEditor({ map, snap }: { map: MapRecord; snap: Snapshot }) {
           {tool === 'stamp' && (
             <>
               <h4>Props</h4>
-              <div className="swatches">{STAMPS.map((s) => <button key={s} className={stamp === s ? 'active' : ''} onClick={() => setStamp(s)}>{STAMP_ICON[s]} {s}</button>)}</div>
+              <div className="swatches">{STAMPS.map((s) => <button key={s} className={stamp === s ? 'active' : ''} onClick={() => setStamp(s)}><StampPreview kind={s} /> {s}</button>)}</div>
             </>
           )}
           {(tool === 'wall' || tool === 'unwall') && <p className="small muted">Drag along grid lines. Walls snap to straight runs.</p>}

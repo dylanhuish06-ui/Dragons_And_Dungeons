@@ -8,6 +8,7 @@ import { Btn, ConfirmBtn, Empty, NumInput, TextInput, Toggle } from '../shared/u
 import { StatBlock } from '../compendium/StatBlock';
 import { CompendiumPicker, useCompendium } from '../compendium/Picker';
 import { useApp } from '../store';
+import { Icon } from '../shared/icons';
 import { applyDamage, applyHeal, applyTempHp, concentrationDc, initiativeOrder, nextTurn, prevTurn, tickEffects } from './combat';
 import { addMonsterTokens, addNpcToken, addPcToken, endCombat, logScene, rollInitiativeAll } from './actions';
 
@@ -50,14 +51,14 @@ export function InitiativePanel({ scene, tokens, onSelect, selectedId }: { scene
   return (
     <div className="panel">
       <div className="row wrap">
-        {!scene.combatActive ? <Btn kind="primary" onClick={start} disabled={!tokens.length}>⚔️ Start combat</Btn> : (
+        {!scene.combatActive ? <Btn kind="primary" onClick={start} disabled={!tokens.length}><Icon name="swords" /> Start combat</Btn> : (
           <>
-            <Btn onClick={() => advance(-1)} title="Previous turn">◀</Btn>
-            <Btn kind="primary" onClick={() => advance(1)}>Next turn ▶</Btn>
+            <Btn onClick={() => advance(-1)} title="Previous turn"><Icon name="back" /></Btn>
+            <Btn kind="primary" onClick={() => advance(1)}>Next turn</Btn>
             <span className="round">Round {scene.round}</span>
           </>
         )}
-        <Btn small onClick={() => rollInitiativeAll(scene.id, false)}>🎲 Roll all</Btn>
+        <Btn small onClick={() => rollInitiativeAll(scene.id, false)}><Icon name="dice" size={16} /> Roll initiative</Btn>
         {scene.combatActive && <ConfirmBtn small label="Tap again to end" onConfirm={async () => { await endCombat(scene); notify('Combat ended and logged to the session'); }}>End combat</ConfirmBtn>}
       </div>
       {!tokens.length && <Empty>Add tokens from the Add tab.</Empty>}
@@ -66,7 +67,7 @@ export function InitiativePanel({ scene, tokens, onSelect, selectedId }: { scene
           <div key={t.id} className={'init-row' + (t.id === active?.id ? ' current' : '') + (t.id === selectedId ? ' sel' : '') + (t.hp <= 0 ? ' down' : '')} onClick={() => onSelect(t.id)}>
             <span className="dot" style={{ background: t.color }} />
             <span className="init-num" onClick={(e) => e.stopPropagation()}><NumInput value={t.initiative} width={52} onSave={(initiative) => patch('tokens', t.id, { initiative })} /></span>
-            <span className="init-name">{t.name}{t.hidden && ' 👁‍🗨'}{t.conditions.length > 0 && <span className="muted small"> · {t.conditions.join(', ')}</span>}</span>
+            <span className="init-name">{t.name}{t.hidden && <Icon name="hidden" size={14} className="muted" />}{t.conditions.length > 0 && <span className="muted small"> · {t.conditions.join(', ')}</span>}</span>
             <span className="init-hp">{t.hp}/{t.maxHp}{t.tempHp ? `+${t.tempHp}` : ''}</span>
             <span className="muted small">AC {t.ac}</span>
           </div>
@@ -120,8 +121,8 @@ export function TokenPanel({ scene, token, snap }: { scene: Scene; token: Token 
         <div className="hp-big"><b>{t.hp}</b>/<NumInput value={t.maxHp} width={56} onSave={(maxHp) => patch('tokens', t.id, { maxHp })} />{t.tempHp > 0 && <span className="temp"> +{t.tempHp} temp</span>}</div>
         <div className="row">
           <NumInput value={amt} min={0} width={64} onSave={setAmt} />
-          <Btn kind="danger" onClick={() => damage(amt)}>Damage</Btn>
-          <Btn kind="primary" onClick={() => heal(amt)}>Heal</Btn>
+          <Btn kind="primary" onClick={() => damage(amt)}>Damage</Btn>
+          <Btn onClick={() => heal(amt)}>Heal</Btn>
           <Btn small onClick={() => updateToken(t, applyTempHp(t, amt))}>Temp</Btn>
         </div>
         <div className="row quick">{[1, 3, 5, 10].map((n) => <Btn key={n} small onClick={() => damage(n)}>−{n}</Btn>)}<Btn small onClick={() => heal(t.maxHp)}>Full</Btn></div>
@@ -141,7 +142,7 @@ export function TokenPanel({ scene, token, snap }: { scene: Scene; token: Token 
         <div key={e.id} className="row effect">
           <b>{e.name}</b>
           <span className="muted small">{e.roundsLeft === null ? 'until removed' : `${e.roundsLeft} rd`}{e.concentration ? ' · conc.' : ''}</span>
-          <Btn small kind="ghost" onClick={() => patch('tokens', t.id, { effects: t.effects.filter((x) => x.id !== e.id) })}>✕</Btn>
+          <Btn small kind="ghost" onClick={() => patch('tokens', t.id, { effects: t.effects.filter((x) => x.id !== e.id) })} title="Remove effect"><Icon name="close" size={14} /></Btn>
         </div>
       ))}
       <div className="row wrap">
@@ -159,7 +160,7 @@ export function TokenPanel({ scene, token, snap }: { scene: Scene; token: Token 
       {showStats && tpl && <StatBlock m={tpl} onRoll={async (label, expr) => {
         try {
           const r = roll(expr);
-          await logScene(scene.id, `🎲 ${t.name}: ${label} ${expr} → ${r.total}  (${r.text})`, 'roll');
+          await logScene(scene.id, `${t.name}: ${label} ${expr} → ${r.total}  (${r.text})`, 'roll');
           notify(`${t.name} · ${label}: ${r.total}`);
         } catch { notify(`Couldn't roll ${expr}`); }
       }} />}
@@ -177,7 +178,7 @@ export function AddPanel({ scene, snap }: { scene: Scene; snap: Snapshot }) {
     <div className="panel">
       <h4>Party</h4>
       <div className="row wrap">
-        {snap.characters.map((c) => <Btn key={c.id} small disabled={onMap.has(c.id)} onClick={() => addPcToken(scene, c)}>{onMap.has(c.id) ? '✓ ' : '+ '}{c.name}</Btn>)}
+        {snap.characters.map((c) => <Btn key={c.id} small disabled={onMap.has(c.id)} onClick={() => addPcToken(scene, c)}>{onMap.has(c.id) ? 'On map: ' : '+ '}{c.name}</Btn>)}
         {snap.characters.length > 0 && <Btn small kind="primary" onClick={async () => { for (const c of snap.characters) await addPcToken(scene, c); }}>Add whole party</Btn>}
         {!snap.characters.length && <span className="muted small">No PCs yet. Add them in Campaign → PCs.</span>}
       </div>
@@ -215,7 +216,7 @@ export function DicePanel({ scene }: { scene: Scene }) {
     try {
       const r = roll(e);
       setLast({ total: r.total, text: r.text }); setErr('');
-      await logScene(scene.id, `🎲 ${e} → ${r.total}  (${r.text})`, 'roll');
+      await logScene(scene.id, `${e} → ${r.total}  (${r.text})`, 'roll');
     } catch (x) { setErr((x as Error).message); }
   };
   return (

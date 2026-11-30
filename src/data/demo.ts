@@ -4,7 +4,7 @@ import { mentionToken } from './mentions';
 import { emptyMaker } from '../map-maker/render';
 import type { MakerData } from './types';
 
-function ambushMap(): MakerData {
+export function ambushMap(): MakerData {
   const m = emptyMaker(24, 16, 'grass');
   const set = (x: number, y: number, k: string) => { if (x >= 0 && y >= 0 && x < m.cols && y < m.rows) m.tiles[y * m.cols + x] = k; };
   // winding road

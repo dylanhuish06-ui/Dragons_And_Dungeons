@@ -28,7 +28,7 @@ const hash = (x: number, y: number, k: number) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 };
 
-function drawStamp(ctx: CanvasRenderingContext2D, kind: string, cx: number, cy: number, s: number) {
+export function drawStamp(ctx: CanvasRenderingContext2D, kind: string, cx: number, cy: number, s: number) {
   ctx.save();
   ctx.translate(cx, cy);
   const r = s / 2;

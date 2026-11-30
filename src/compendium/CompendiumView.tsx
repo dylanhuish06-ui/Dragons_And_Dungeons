@@ -9,6 +9,7 @@ import { ItemCard, SpellCard, StatBlock } from './StatBlock';
 import { useCompendium } from './Picker';
 import { addMonsterTokens } from '../battle-map/actions';
 import { useApp } from '../store';
+import { Icon } from '../shared/icons';
 
 type Tab = 'monsters' | 'spells' | 'items' | 'conditions' | 'about';
 
@@ -77,7 +78,7 @@ export function CompendiumView({ snap }: { snap: Snapshot }) {
             ))}
           </div>
           <div className="detail-pane">
-            {sel && <button className="back linkish" onClick={() => setSel('')}>← back</button>}
+            {sel && <button className="back linkish" onClick={() => setSel('')}><Icon name="back" size={16} /> Back</button>}
             {!sel && <Empty>Pick an entry.</Empty>}
             {selMonster && (selMonster.source === 'Homebrew' ? <MonsterForm m={selMonster} onDelete={() => { remove('creatures', selMonster.id); setSel(''); }} /> : null)}
             {selMonster && <><AddToScene snap={snap} m={selMonster} /><StatBlock m={selMonster} /></>}

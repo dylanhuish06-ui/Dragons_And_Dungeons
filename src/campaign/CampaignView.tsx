@@ -6,14 +6,15 @@ import { useApp, SECTION_TABLE, type CampaignSection } from '../store';
 import { Btn, Empty, MentionText } from '../shared/ui';
 import { RecordEditor, createRecord, EventComposer, EventRow } from './editors';
 import { prepSuggestions } from './prep';
+import { Icon, type IconName } from '../shared/icons';
 
-const SECTIONS: { key: CampaignSection; label: string; icon: string }[] = [
-  { key: 'prep', label: 'Prep', icon: '🧭' }, { key: 'sessions', label: 'Sessions', icon: '📜' },
-  { key: 'characters', label: 'PCs', icon: '🛡️' }, { key: 'npcs', label: 'NPCs', icon: '👤' },
-  { key: 'quests', label: 'Quests', icon: '❗' }, { key: 'items', label: 'Items', icon: '💎' },
-  { key: 'locations', label: 'Places', icon: '📍' }, { key: 'factions', label: 'Factions', icon: '⚑' },
-  { key: 'encounters', label: 'Encounters', icon: '⚔️' }, { key: 'notes', label: 'Notes', icon: '📝' },
-  { key: 'search', label: 'Search', icon: '🔎' },
+const SECTIONS: { key: CampaignSection; label: string; icon: IconName }[] = [
+  { key: 'prep', label: 'Prep', icon: 'compass' }, { key: 'sessions', label: 'Sessions', icon: 'scroll' },
+  { key: 'characters', label: 'PCs', icon: 'shield' }, { key: 'npcs', label: 'NPCs', icon: 'user' },
+  { key: 'quests', label: 'Quests', icon: 'quest' }, { key: 'items', label: 'Items', icon: 'gem' },
+  { key: 'locations', label: 'Places', icon: 'pin' }, { key: 'factions', label: 'Factions', icon: 'flag' },
+  { key: 'encounters', label: 'Encounters', icon: 'swords' }, { key: 'notes', label: 'Notes', icon: 'note' },
+  { key: 'search', label: 'Search', icon: 'search' },
 ];
 
 function subtitle(table: TableName, r: Record<string, unknown>, snap: Snapshot): string {
@@ -47,7 +48,7 @@ export function CampaignView({ snap }: { snap: Snapshot }) {
   return (
     <div className={'campaign' + (selId && table ? ' has-detail' : '')}>
       <nav className="subnav">
-        {SECTIONS.map((s) => <button key={s.key} className={section === s.key ? 'active' : ''} onClick={() => openSection(s.key)}><span>{s.icon}</span> {s.label}</button>)}
+        {SECTIONS.map((s) => <button key={s.key} className={section === s.key ? 'active' : ''} onClick={() => openSection(s.key)}><Icon name={s.icon} /> <span>{s.label}</span></button>)}
       </nav>
       {section === 'prep' && <PrepView snap={snap} />}
       {section === 'search' && <SearchView snap={snap} />}
@@ -80,7 +81,7 @@ function ListDetail({ snap, section, table, selId }: { snap: Snapshot; section: 
       <div className="detail-pane">
         {selId ? (
           <>
-            <button className="back linkish" onClick={() => useApp.setState((s) => ({ selected: { ...s.selected, [section]: undefined } }))}>← {label}</button>
+            <button className="back linkish" onClick={() => useApp.setState((s) => ({ selected: { ...s.selected, [section]: undefined } }))}><Icon name="back" size={16} /> {label}</button>
             <RecordEditor key={selId} table={table} id={selId} snap={snap} />
           </>
         ) : <Empty>Pick something on the left, or add a new one.</Empty>}
@@ -115,7 +116,7 @@ function PrepView({ snap }: { snap: Snapshot }) {
         <div className="row wrap">
           {!sessionRec && <Btn kind="primary" onClick={startSession}>Start session {current}</Btn>}
           {sessionRec && <Btn onClick={() => open('sessions', sessionRec.id)}>Open session record</Btn>}
-          {sessionRec && <Btn onClick={finishSession}>Finish session → {current + 1}</Btn>}
+          {sessionRec && <Btn onClick={finishSession}>Finish session {current}</Btn>}
         </div>
         <h4>Quick log</h4>
         <EventComposer snap={snap} sessionNumber={current} />

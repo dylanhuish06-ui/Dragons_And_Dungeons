@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, create, patch, deleteCampaign } from './data/db';
 import { exportCampaign, importCampaign, titleOf } from './data/campaignData';
@@ -10,13 +10,15 @@ import { RecordEditor } from './campaign/editors';
 import { CompendiumView } from './compendium/CompendiumView';
 import { BattleMapView } from './battle-map/BattleMapView';
 import { MapMakerView } from './map-maker/MapMakerView';
-import { seedDemoCampaign } from './data/demo';
+import { seedDemoCampaign, ambushMap } from './data/demo';
+import { renderMaker } from './map-maker/render';
+import { Icon, BrandMark, type IconName } from './shared/icons';
 
-const TABS: { key: Tab; label: string; icon: string }[] = [
-  { key: 'table', label: 'Battle Map', icon: '⚔️' },
-  { key: 'maker', label: 'Map Maker', icon: '🖌️' },
-  { key: 'campaign', label: 'Campaign', icon: '📖' },
-  { key: 'compendium', label: 'Compendium', icon: '🐉' },
+const TABS: { key: Tab; label: string; icon: IconName }[] = [
+  { key: 'table', label: 'Battle Map', icon: 'map' },
+  { key: 'maker', label: 'Map Maker', icon: 'brush' },
+  { key: 'campaign', label: 'Campaign', icon: 'book' },
+  { key: 'compendium', label: 'Compendium', icon: 'claw' },
 ];
 
 export default function App() {
@@ -43,11 +45,11 @@ export default function App() {
   return (
     <div className={`app tab-${tab}`}>
       <header className="topbar">
-        <div className="brand">🐲 <span>Dragons And Dungeons</span></div>
+        <div className="brand"><BrandMark /> <span>Dragons And Dungeons</span></div>
         <nav className="tabs">
-          {TABS.map((t) => <button key={t.key} className={tab === t.key ? 'active' : ''} onClick={() => go(t.key)}><span className="ico">{t.icon}</span><span className="lbl">{t.label}</span></button>)}
+          {TABS.map((t) => <button key={t.key} className={tab === t.key ? 'active' : ''} onClick={() => go(t.key)}><Icon name={t.icon} size={20} className="ico" /><span className="lbl">{t.label}</span></button>)}
         </nav>
-        <button className="campaign-btn" onClick={() => setManage(true)} title="Switch or manage campaigns">{current.name} ▾</button>
+        <button className="campaign-btn" onClick={() => setManage(true)} title="Switch or manage campaigns"><span>{current.name}</span> <Icon name="down" size={14} /></button>
       </header>
       <main className="main">
         {tab === 'campaign' && <CampaignView snap={snap} />}
@@ -67,13 +69,25 @@ export default function App() {
   );
 }
 
+function HeroMap() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const c = renderMaker(ambushMap(), 40);
+    c.className = 'hero-canvas';
+    el.replaceChildren(c);
+  }, []);
+  return <div className="hero-map" ref={ref} aria-hidden="true" />;
+}
+
 function Welcome() {
   const setCampaign = useApp((s) => s.setCampaign);
   const [name, setName] = useState('');
   return (
     <div className="welcome">
-      <h1>🐲 Dragons And Dungeons</h1>
-      <p>Battle map, map maker and campaign notes in one place. Everything stays on this device.</p>
+      <HeroMap />
+      <div className="welcome-brand"><BrandMark size={44} /><h1>Dragons And Dungeons</h1></div>
+      <p className="lede">Run the fight, paint the map and keep the campaign straight, all from one table. Everything stays on this device.</p>
       <div className="card">
         <Field label="Name your campaign"><input value={name} placeholder="The Sunless Citadel" onChange={(e) => setName(e.target.value)} /></Field>
         <div className="row wrap">

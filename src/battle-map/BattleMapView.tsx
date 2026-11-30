@@ -8,6 +8,7 @@ import { Btn, ConfirmBtn, Empty, Field, Modal, NumInput, RefSelect, TextInput, T
 import { MapCanvas, type Tool } from './MapCanvas';
 import { AddPanel, DicePanel, InitiativePanel, LogPanel, TemplatePanel, TokenPanel } from './panels';
 import { initiativeOrder } from './combat';
+import { Icon, type IconName } from '../shared/icons';
 
 export async function uploadMapImage(campaignId: string, file: File): Promise<MapRecord> {
   const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
@@ -83,22 +84,22 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
   const selected = tokens.find((t) => t.id === selectedId);
 
   const select = (id: string) => { setSelectedId(id); if (id) setPanel('token'); };
-  const tools: { key: Tool; label: string; title: string }[] = [
-    { key: 'select', label: '✋', title: 'Move tokens & pan' }, { key: 'ruler', label: '📏', title: 'Measure' },
-    { key: 'template', label: '🔥', title: 'Spell areas' }, { key: 'reveal', label: '☀️', title: 'Reveal fog' }, { key: 'hide', label: '🌑', title: 'Hide with fog' },
+  const tools: { key: Tool; label: IconName; title: string }[] = [
+    { key: 'select', label: 'hand', title: 'Move tokens & pan' }, { key: 'ruler', label: 'ruler', title: 'Measure' },
+    { key: 'template', label: 'flame', title: 'Spell areas' }, { key: 'reveal', label: 'sun', title: 'Reveal fog' }, { key: 'hide', label: 'moon', title: 'Hide with fog' },
   ];
 
   return (
     <div className="scene-view">
       <div className="scene-bar">
-        <button className="linkish" onClick={() => openScene('')}>← Scenes</button>
+        <button className="linkish" onClick={() => openScene('')}><Icon name="back" size={16} /> Scenes</button>
         <b className="scene-name">{scene.name}</b>
         <div className="toolbar">
-          {tools.map((t) => <button key={t.key} title={t.title} className={tool === t.key ? 'active' : ''} onClick={() => { setTool(t.key); if (t.key === 'template') setPanel('areas'); if ((t.key === 'reveal' || t.key === 'hide') && !scene.fog.enabled) patch('scenes', scene.id, { fog: { ...scene.fog, enabled: true } }); }}>{t.label}</button>)}
+          {tools.map((t) => <button key={t.key} title={t.title} className={tool === t.key ? 'active' : ''} onClick={() => { setTool(t.key); if (t.key === 'template') setPanel('areas'); if ((t.key === 'reveal' || t.key === 'hide') && !scene.fog.enabled) patch('scenes', scene.id, { fog: { ...scene.fog, enabled: true } }); }}><Icon name={t.label} /></button>)}
           {(tool === 'reveal' || tool === 'hide') && <select value={brush} onChange={(e) => setBrush(Number(e.target.value))} title="Brush size">{[1, 2, 3, 5].map((b) => <option key={b} value={b}>{b * 2 - 1}×{b * 2 - 1}</option>)}</select>}
-          <button title="Fit map" onClick={() => setFit((f) => f + 1)}>⤢</button>
-          <button title="Player view: hides secret tokens and makes fog solid" className={playerView ? 'active' : ''} onClick={() => setPlayerView(!playerView)}>👁</button>
-          <button title="Scene settings" onClick={() => setSettings(true)}>⚙️</button>
+          <button title="Fit map" onClick={() => setFit((f) => f + 1)}><Icon name="fit" /></button>
+          <button title="Player view: hides secret tokens and makes fog solid" className={playerView ? 'active' : ''} onClick={() => setPlayerView(!playerView)}><Icon name="eye" /></button>
+          <button title="Scene settings" onClick={() => setSettings(true)}><Icon name="gear" /></button>
         </div>
       </div>
       <div className="scene-body">

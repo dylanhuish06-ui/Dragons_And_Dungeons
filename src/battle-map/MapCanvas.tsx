@@ -19,6 +19,19 @@ export interface CanvasProps {
 }
 
 const DEFAULT_GRID = 70, DEFAULT_COLS = 20, DEFAULT_ROWS = 14;
+const TOKEN_FONT = '"Alegreya SC", Georgia, serif';
+const LABEL_FONT = '"Alegreya Sans", system-ui, sans-serif';
+const RIM: Record<Token['kind'], string> = { pc: '#d9b46a', npc: '#ece3cf', monster: '#1b1f2a' };
+
+function shade(hex: string, amt: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const f = (c: number) => Math.max(0, Math.min(255, Math.round(amt > 0 ? c + (255 - c) * amt : c * (1 + amt))));
+  return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => f(c).toString(16).padStart(2, '0')).join('');
+}
+const lighten = (h: string) => shade(h, 0.35);
+const darken = (h: string) => shade(h, -0.45);
 
 function useMapSource(map: MapRecord | undefined): { src: CanvasImageSource | null; w: number; h: number } {
   const url = useObjectUrl(map?.image ?? null);
@@ -59,6 +72,8 @@ export function MapCanvas(p: CanvasProps) {
   const [draft, setDraft] = useState<AreaTemplate | null>(null);
   const [fogDraft, setFogDraft] = useState<Set<string> | null>(null);
   const pinch = useRef<{ dist: number; center: { x: number; y: number } } | null>(null);
+  const [, setFontsReady] = useState(false);
+  useEffect(() => { document.fonts?.ready.then(() => setFontsReady(true)).catch(() => undefined); }, []);
 
   // fit the map into view
   useEffect(() => {
@@ -148,9 +163,9 @@ export function MapCanvas(p: CanvasProps) {
       onDragEnd={(e) => { if (e.target === stageRef.current) setView((v) => ({ ...v, x: e.target.x(), y: e.target.y() })); }}
       onWheel={onWheel} onMouseDown={onDown} onTouchStart={onDown} onMouseMove={onMove} onTouchMove={onTouchMove}
       onMouseUp={onUp} onTouchEnd={() => { pinch.current = null; onUp(); }}
-      style={{ background: '#1a1714', touchAction: 'none', cursor: tool === 'select' ? 'grab' : 'crosshair' }}>
+      style={{ background: '#141821', touchAction: 'none', cursor: tool === 'select' ? 'grab' : 'crosshair' }}>
       <Layer listening={false}>
-        {src ? <KImage image={src} width={mapW} height={mapH} /> : <Rect width={mapW} height={mapH} fill="#2a2520" />}
+        {src ? <KImage image={src} width={mapW} height={mapH} /> : <Rect width={mapW} height={mapH} fill="#232a38" />}
         <Shape sceneFunc={(ctx, shape) => {
           ctx.beginPath();
           for (let x = 0; x <= cols; x++) { ctx.moveTo(ox + x * grid, oy); ctx.lineTo(ox + x * grid, oy + rows * grid); }
@@ -167,24 +182,39 @@ export function MapCanvas(p: CanvasProps) {
       </Layer>
       <Layer>
         {visibleTokens.map((t) => {
-          const size = t.size * grid, r = size / 2 - 3;
+          const size = t.size * grid, r = size / 2 - 6;
           const hpFrac = t.maxHp ? Math.max(0, Math.min(1, t.hp / t.maxHp)) : 1;
           const sel = t.id === p.selectedId, active = t.id === p.activeTokenId;
           const down = t.hp <= 0;
           const words = t.name.split(/\s+/).filter((w) => w && !/^\d+$/.test(w));
           const initials = words.map((w) => w[0]).join('').slice(0, 2).toUpperCase() + (/\s(\d+)$/.exec(t.name)?.[1] ?? '');
+          const rim = RIM[t.kind];
+          const hpColor = hpFrac > 0.5 ? '#5fae7a' : hpFrac > 0.25 ? '#e0a43a' : '#d2493f';
+          const lk = Math.max(1, grid / 60), labelW = Math.max(64, t.name.length * 6.6 + 14) * lk;
           return (
             <Group key={t.id} x={ox + t.x * grid + size / 2} y={oy + t.y * grid + size / 2} draggable={tool === 'select'}
-              opacity={t.hidden ? 0.45 : 1}
+              opacity={t.hidden ? 0.5 : 1}
               onClick={() => p.onSelect(t.id)} onTap={() => p.onSelect(t.id)}
               onDragStart={() => p.onSelect(t.id)} onDragEnd={(e) => moveToken(t, e.target)}>
-              {active && <Circle radius={r + 7} stroke="#facc15" strokeWidth={4} dash={[8, 5]} />}
-              <Circle radius={r} fill={down ? '#3f3f46' : t.color} stroke={sel ? '#fff' : '#111'} strokeWidth={sel ? 4 : 2} shadowColor="#000" shadowBlur={6} shadowOpacity={0.6} />
-              <Arc innerRadius={r - 5} outerRadius={r} angle={360 * hpFrac} rotation={-90} fill={hpFrac > 0.5 ? '#22c55e' : hpFrac > 0.25 ? '#f59e0b' : '#ef4444'} />
-              <Text text={down ? '✝' : initials} fontSize={Math.max(12, r * 0.7)} fontStyle="bold" fill="#fff" width={r * 2} height={r * 2} offsetX={r} offsetY={r} align="center" verticalAlign="middle" />
-              {t.conditions.slice(0, 4).map((c, i) => <Circle key={c} x={-r + 6 + i * 10} y={-r + 4} radius={5} fill="#a855f7" stroke="#000" strokeWidth={1} />)}
-              {t.effects.length > 0 && <Circle x={r - 6} y={-r + 4} radius={5} fill="#38bdf8" stroke="#000" strokeWidth={1} />}
-              <Text text={t.name} fontSize={12} fill="#fff" y={r + 2} width={Math.max(90, size)} offsetX={Math.max(90, size) / 2} align="center" shadowColor="#000" shadowBlur={4} shadowOpacity={1} />
+              {active && <Circle radius={r + 9} stroke="#e8c877" strokeWidth={3} dash={[10, 6]} shadowColor="#e8c877" shadowBlur={10} />}
+              <Circle radius={r + 3} fill="rgba(10,12,18,.55)" />
+              <Arc innerRadius={r + 1} outerRadius={r + 5} angle={360} fill="rgba(0,0,0,.45)" />
+              <Arc innerRadius={r + 1} outerRadius={r + 5} angle={360 * hpFrac} rotation={-90} fill={hpColor} />
+              <Circle radius={r} stroke={sel ? '#fff7df' : rim} strokeWidth={sel ? 4 : 3}
+                fillRadialGradientStartPoint={{ x: -r * 0.35, y: -r * 0.45 }} fillRadialGradientStartRadius={0}
+                fillRadialGradientEndPoint={{ x: 0, y: 0 }} fillRadialGradientEndRadius={r}
+                fillRadialGradientColorStops={down ? [0, '#6b6b70', 1, '#2b2b30'] : [0, lighten(t.color), 0.55, t.color, 1, darken(t.color)]}
+                shadowColor="#000" shadowBlur={8} shadowOpacity={0.55} shadowOffsetY={2} />
+              <Text text={down ? '✕' : initials} fontFamily={TOKEN_FONT} fontSize={Math.max(13, r * (initials.length > 2 ? 0.62 : 0.78))} fontStyle="bold" fill="#fffaf0"
+                shadowColor="#000" shadowBlur={2} shadowOpacity={0.6} width={r * 2} height={r * 2} offsetX={r} offsetY={r - 1} align="center" verticalAlign="middle" />
+              {t.conditions.slice(0, 4).map((c, i) => <Circle key={c} x={-r * 0.7 + i * 9} y={-r * 0.82} radius={4.5} fill="#9d6bd6" stroke="#1b1f2a" strokeWidth={1.5} />)}
+              {t.effects.length > 0 && <Circle x={r * 0.75} y={-r * 0.78} radius={4.5} fill="#5fb3c9" stroke="#1b1f2a" strokeWidth={1.5} />}
+              {(sel || active || grid >= 50) && (
+                <Group y={r + 8}>
+                  <Rect x={-labelW / 2} width={labelW} height={17 * lk} cornerRadius={8.5 * lk} fill="rgba(20,24,34,.85)" />
+                  <Text text={t.name} fontFamily={LABEL_FONT} fontSize={12 * lk} fill="#ece3cf" width={labelW} x={-labelW / 2} y={2.5 * lk} align="center" />
+                </Group>
+              )}
             </Group>
           );
         })}
@@ -195,14 +225,14 @@ export function MapCanvas(p: CanvasProps) {
             ctx.beginPath();
             for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!effectiveRevealed.has(`${x},${y}`)) ctx.rect(ox + x * grid - 0.5, oy + y * grid - 0.5, grid + 1, grid + 1);
             ctx.fillShape(shape);
-          }} fill="#0b0a09" opacity={p.playerView ? 1 : 0.6} />
+          }} fill="#0d1018" opacity={p.playerView ? 1 : 0.62} />
         </Layer>
       )}
       <Layer listening={false}>
         {ruler && (
           <>
-            <Line points={[ruler.x1, ruler.y1, ruler.x2, ruler.y2]} stroke="#facc15" strokeWidth={4 / view.scale} dash={[10 / view.scale, 6 / view.scale]} />
-            <Text x={ruler.x2 + 10 / view.scale} y={ruler.y2 - 24 / view.scale} text={`${rulerFt} ft`} fontSize={20 / view.scale} fontStyle="bold" fill="#facc15" shadowColor="#000" shadowBlur={4} />
+            <Line points={[ruler.x1, ruler.y1, ruler.x2, ruler.y2]} stroke="#e8c877" strokeWidth={4 / view.scale} dash={[10 / view.scale, 6 / view.scale]} />
+            <Text x={ruler.x2 + 10 / view.scale} y={ruler.y2 - 24 / view.scale} text={`${rulerFt} ft`} fontSize={20 / view.scale} fontStyle="bold" fontFamily={TOKEN_FONT} fill="#e8c877" shadowColor="#000" shadowBlur={4} />
           </>
         )}
       </Layer>

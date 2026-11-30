@@ -14,7 +14,7 @@ export function RollText({ text, label, onRoll }: { text: string; label: string;
     if (m.index! > last) out.push(text.slice(last, m.index));
     const expr = m[1] ? `1d20${m[1]}` : m[2].replace(/\s+/g, '');
     const what = m[1] ? `${label} (attack)` : `${label} (damage)`;
-    out.push(<button key={i++} className="roll-chip" title={`Roll ${expr}`} onClick={() => onRoll(what, expr)}>🎲 {m[0]}</button>);
+    out.push(<button key={i++} className="roll-chip" title={`Roll ${expr}`} onClick={() => onRoll(what, expr)}>{m[0]}</button>);
     last = m.index! + m[0].length;
   }
   out.push(text.slice(last));

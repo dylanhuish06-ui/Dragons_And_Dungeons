@@ -9,6 +9,7 @@ import { ItemCard, StatBlock } from '../compendium/StatBlock';
 import { useApp, TABLE_SECTION } from '../store';
 import { addMonsterTokens } from '../battle-map/actions';
 import { db } from '../data/db';
+import { Icon } from '../shared/icons';
 
 type EditorProps<T extends TableName> = { snap: Snapshot; rec: TableMap[T] };
 
@@ -88,7 +89,7 @@ function CharacterEditor({ snap, rec }: EditorProps<'characters'>) {
       </div>
       <Btn small onClick={() => u({ hp: rec.maxHp, tempHp: 0 })}>Long rest (full HP)</Btn>
       <h4>Inventory {attuned > 0 && <span className={attuned > 3 ? 'warn' : 'muted'}>· attuned {attuned}/3</span>}</h4>
-      {items.length ? items.map((i) => <button key={i.id} className="link-row" onClick={() => open('items', i.id)}>{i.name}{i.attuned ? ' ★' : ''}{i.magic && !i.identified ? ' (unidentified)' : ''}{i.maxCharges ? ` · ${i.charges}/${i.maxCharges} charges` : ''}</button>) : <p className="muted">Nothing yet. Add items in the Items section.</p>}
+      {items.length ? items.map((i) => <button key={i.id} className="link-row" onClick={() => open('items', i.id)}>{i.name}{i.attuned ? ' (attuned)' : ''}{i.magic && !i.identified ? ' (unidentified)' : ''}{i.maxCharges ? ` · ${i.charges}/${i.maxCharges} charges` : ''}</button>) : <p className="muted">Nothing yet. Add items in the Items section.</p>}
       <Field label="Spells & features" wide><MentionArea snap={snap} value={rec.spells} onSave={(spells) => u({ spells })} rows={3} placeholder="Spells known, features, things to remember" /></Field>
       <Field label="Notes" wide><MentionArea snap={snap} value={rec.notes} onSave={(notes) => u({ notes })} /></Field>
     </>
@@ -114,7 +115,7 @@ function NpcEditor({ snap, rec }: EditorProps<'npcs'>) {
       </div>
       <Field label="Stat block" wide>
         <div className="row">
-          {tpl ? <Btn small onClick={() => setShowStats(!showStats)}>{tpl.name} {showStats ? '▴' : '▾'}</Btn> : <span className="muted">None</span>}
+          {tpl ? <Btn small onClick={() => setShowStats(!showStats)}>{showStats ? 'Hide' : 'Show'} {tpl.name}</Btn> : <span className="muted">None</span>}
           <Btn small onClick={() => setPicking(true)}>{tpl ? 'Change' : 'Pick from compendium'}</Btn>
           {tpl && <Btn small kind="ghost" onClick={() => u({ creatureTemplateId: '' })}>Clear</Btn>}
         </div>
@@ -192,9 +193,9 @@ function LocationEditor({ snap, rec }: EditorProps<'locations'>) {
       <Field label="Description (read-aloud)" wide><MentionArea snap={snap} value={rec.description} onSave={(description) => u({ description })} /></Field>
       <Field label="DM notes" wide><MentionArea snap={snap} value={rec.notes} onSave={(notes) => u({ notes })} /></Field>
       {(npcs.length > 0 || kids.length > 0 || items.length > 0) && <h4>Here</h4>}
-      {kids.map((l) => <button key={l.id} className="link-row" onClick={() => open('locations', l.id)}>📍 {l.name}</button>)}
-      {npcs.map((n) => <button key={n.id} className="link-row" onClick={() => open('npcs', n.id)}>👤 {n.name}{n.role ? ` · ${n.role}` : ''}</button>)}
-      {items.map((i) => <button key={i.id} className="link-row" onClick={() => open('items', i.id)}>💎 {i.name}</button>)}
+      {kids.map((l) => <button key={l.id} className="link-row" onClick={() => open('locations', l.id)}>{l.name} <span className="muted small">place</span></button>)}
+      {npcs.map((n) => <button key={n.id} className="link-row" onClick={() => open('npcs', n.id)}>{n.name} <span className="muted small">{n.role || 'NPC'}</span></button>)}
+      {items.map((i) => <button key={i.id} className="link-row" onClick={() => open('items', i.id)}>{i.name} <span className="muted small">item</span></button>)}
     </>
   );
 }
@@ -344,7 +345,7 @@ function EncounterEditor({ snap, rec }: EditorProps<'encounters'>) {
           <div key={i} className="row">
             <NumInput value={c.count} min={1} width={64} onSave={(count) => u({ creatures: rec.creatures.map((x, j) => (j === i ? { ...x, count: Math.max(1, count) } : x)) })} />
             <span>× {m?.name ?? 'Unknown'} {m && <span className="muted">(CR {m.cr}, {SIZE_CELLS[m.size] > 1 ? m.size : ''})</span>}</span>
-            <Btn small kind="ghost" onClick={() => u({ creatures: rec.creatures.filter((_, j) => j !== i) })}>✕</Btn>
+            <Btn small kind="ghost" onClick={() => u({ creatures: rec.creatures.filter((_, j) => j !== i) })} title="Remove"><Icon name="close" size={14} /></Btn>
           </div>
         );
       })}
