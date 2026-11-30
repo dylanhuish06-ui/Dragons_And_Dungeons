@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { create, patch, remove } from '../data/db';
 import type { Snapshot } from '../data/campaignData';
 import type { MapRecord, Scene, TemplateShape } from '../data/types';
@@ -9,6 +9,8 @@ import { MapCanvas, type Tool } from './MapCanvas';
 import { AddPanel, DicePanel, InitiativePanel, LogPanel, TemplatePanel, TokenPanel } from './panels';
 import { initiativeOrder } from './combat';
 import { Icon, type IconName } from '../shared/icons';
+import { DEFAULT_TV, openTvWindow, setTv } from '../tv/tv';
+import type { ViewRect } from './MapCanvas';
 
 export async function uploadMapImage(campaignId: string, file: File): Promise<MapRecord> {
   const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
@@ -77,6 +79,10 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
   const [playerView, setPlayerView] = useState(false);
   const [fit, setFit] = useState(0);
   const [settings, setSettings] = useState(false);
+  const [tvOpen, setTvOpen] = useState(false);
+  const viewRect = useRef<ViewRect | null>(null);
+  const tv = { ...DEFAULT_TV, ...snap.campaigns[0].tv };
+  const onTv = tv.sceneId === scene.id;
   const tokens = snap.tokens.filter((t) => t.sceneId === scene.id);
   const map = snap.maps.find((m) => m.id === scene.mapId);
   const order = initiativeOrder(tokens);
@@ -99,6 +105,7 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
           {(tool === 'reveal' || tool === 'hide') && <select value={brush} onChange={(e) => setBrush(Number(e.target.value))} title="Brush size">{[1, 2, 3, 5].map((b) => <option key={b} value={b}>{b * 2 - 1}×{b * 2 - 1}</option>)}</select>}
           <button title="Fit map" onClick={() => setFit((f) => f + 1)}><Icon name="fit" /></button>
           <button title="Player view: hides secret tokens and makes fog solid" className={playerView ? 'active' : ''} onClick={() => setPlayerView(!playerView)}><Icon name="eye" /></button>
+          <button title="Players' TV screen" className={onTv ? 'active' : ''} onClick={() => setTvOpen(true)}><Icon name="tv" /></button>
           <button title="Scene settings" onClick={() => setSettings(true)}><Icon name="gear" /></button>
         </div>
       </div>
@@ -108,7 +115,9 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
             <MapCanvas scene={scene} map={map} tokens={tokens} width={size.width} height={size.height}
               tool={tool} brush={brush} templateShape={shape} templateSize={tplSize}
               selectedId={selectedId} onSelect={select} selectedTemplate={selectedTemplate} onSelectTemplate={setSelectedTemplate}
-              activeTokenId={active?.id ?? ''} playerView={playerView} fitSignal={fit} />
+              activeTokenId={active?.id ?? ''} playerView={playerView} fitSignal={fit}
+              onViewRect={(r) => { viewRect.current = r; }} ping={onTv ? tv.ping : null}
+              onPing={(x, y) => onTv && setTv(scene.campaignId, { ping: { x, y, at: Date.now() } })} />
           )}
           {scene.combatActive && active && <div className="turn-banner">Round {scene.round} · <b>{active.name}</b>'s turn</div>}
         </div>
@@ -128,8 +137,46 @@ function SceneView({ snap, scene }: { snap: Snapshot; scene: Scene }) {
           </div>
         </aside>
       </div>
+      {tvOpen && <TvPanel scene={scene} snap={snap} getView={() => viewRect.current} onClose={() => setTvOpen(false)} />}
       {settings && <SceneSettings snap={snap} scene={scene} map={map} onClose={() => setSettings(false)} />}
     </div>
+  );
+}
+
+function TvPanel({ scene, snap, getView, onClose }: { scene: Scene; snap: Snapshot; getView: () => ViewRect | null; onClose: () => void }) {
+  const campaignId = scene.campaignId;
+  const tv = { ...DEFAULT_TV, ...snap.campaigns[0].tv };
+  const onTv = tv.sceneId === scene.id;
+  const notify = useApp((s) => s.notify);
+  const onTvName = snap.scenes.find((s) => s.id === tv.sceneId)?.name;
+  return (
+    <Modal title="Players' TV screen" onClose={onClose}>
+      <p className="small muted">The TV window shows the map with solid fog, only the tokens players can see, the turn order and any handout you send. Drag that window onto the TV, or cast that tab, then press Full screen on it.</p>
+      <div className="row wrap">
+        <Btn kind="primary" onClick={async () => { await setTv(campaignId, { sceneId: scene.id }); if (!openTvWindow()) notify('Your browser blocked the new window. Open this app in another tab and add #tv to the end of the address.'); }}>
+          <Icon name="tv" /> Open TV window
+        </Btn>
+        {!onTv && <Btn onClick={() => setTv(campaignId, { sceneId: scene.id, view: null, ping: null })}>Show this scene on TV</Btn>}
+        {onTv && <Btn kind="danger" onClick={() => setTv(campaignId, { sceneId: '', ping: null })}>Take scene off TV</Btn>}
+      </div>
+      <p className="small">{onTv ? <>This scene is on the TV.</> : onTvName ? <>The TV is showing <b>{onTvName}</b>.</> : <>Nothing is on the TV yet.</>}</p>
+      <h4>Framing</h4>
+      <div className="row wrap">
+        <Btn disabled={!onTv} onClick={() => { const v = getView(); if (v) setTv(campaignId, { view: v }); notify('The TV now shows what you see'); }}>Match my view</Btn>
+        <Btn disabled={!onTv} onClick={() => setTv(campaignId, { view: null })}>Show whole map</Btn>
+      </div>
+      <p className="small muted">Double-click (or double-tap) the map to ping a spot on the TV.</p>
+      <h4>What players see</h4>
+      <div className="row wrap">
+        <Toggle label="Turn order" value={tv.showInitiative} onChange={(showInitiative) => setTv(campaignId, { showInitiative })} />
+        <Toggle label="Exact HP for monsters and NPCs" value={tv.showEnemyHp} onChange={(showEnemyHp) => setTv(campaignId, { showEnemyHp })} />
+      </div>
+      <p className="small muted">With exact HP off, players see "Hurt" or "Bloodied" instead of numbers. Hidden tokens and anything under fog never appear.</p>
+      <h4>Handout</h4>
+      {tv.handout ? (
+        <div className="row wrap"><span className="grow"><b>{tv.handout.title}</b> is on the TV.</span><Btn small onClick={() => setTv(campaignId, { handout: null })}>Clear handout</Btn></div>
+      ) : <p className="small muted">Use "Show on TV" on a place, NPC, item or note to put its player-safe text on the screen.</p>}
+    </Modal>
   );
 }
 

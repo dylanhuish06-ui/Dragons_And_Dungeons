@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { useEffect, useState } from 'react';
 import App from './App';
+import { TvView } from './tv/TvView';
+import { isTvWindow } from './tv/tv';
 import '@fontsource/alegreya/latin-400.css';
 import '@fontsource/alegreya/latin-400-italic.css';
 import '@fontsource/alegreya/latin-700.css';
@@ -13,4 +16,10 @@ import './styles.css';
 
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => undefined);
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+function Root() {
+  const [tv, setTv] = useState(isTvWindow());
+  useEffect(() => { const f = () => setTv(isTvWindow()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  return tv ? <TvView /> : <App />;
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);

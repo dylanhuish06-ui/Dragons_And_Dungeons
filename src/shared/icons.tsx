@@ -36,6 +36,7 @@ const P: Record<string, ReactNode> = {
   back: <><path d="M15 5l-7 7 7 7" /></>,
   down: <><path d="M6 9l6 6 6-6" /></>,
   close: <><path d="M6 6l12 12M18 6L6 18" /></>,
+  tv: <><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></>,
   heart: <><path d="M12 20s-8-5-8-11a4.5 4.5 0 018-3 4.5 4.5 0 018 3c0 6-8 11-8 11z" /></>,
   skull: <><path d="M5 11a7 7 0 0114 0c0 3-2 4-2 4v3H7v-3s-2-1-2-4z" /><circle cx="9.5" cy="11" r="1.5" /><circle cx="14.5" cy="11" r="1.5" /><path d="M10 18v3M14 18v3" /></>,
   hidden: <><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 004.4-1.1" /></>,

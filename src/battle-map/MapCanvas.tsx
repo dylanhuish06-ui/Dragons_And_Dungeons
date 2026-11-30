@@ -16,7 +16,21 @@ export interface CanvasProps {
   selectedId: string; onSelect: (id: string) => void;
   selectedTemplate: string; onSelectTemplate: (id: string) => void;
   activeTokenId: string; playerView: boolean; fitSignal: number;
+  /** TV mode: nothing can be moved or selected. */
+  readOnly?: boolean;
+  /** TV mode: frame this part of the map (map pixels) instead of the whole map. */
+  fitRect?: ViewRect | null;
+  /** DM mode: reports which part of the map is on screen. */
+  onViewRect?: (r: ViewRect) => void;
+  /** Hide HP rings on NPC and monster tokens. */
+  hideEnemyHp?: boolean;
+  /** DM mode: double-click/tap sends a ping. */
+  onPing?: (x: number, y: number) => void;
+  /** A ping to show (map pixels); fades after a few seconds. */
+  ping?: { x: number; y: number; at: number } | null;
 }
+
+export interface ViewRect { x: number; y: number; w: number; h: number }
 
 const DEFAULT_GRID = 70, DEFAULT_COLS = 20, DEFAULT_ROWS = 14;
 const TOKEN_FONT = '"Alegreya SC", Georgia, serif';
@@ -59,6 +73,29 @@ function TemplateShapeView({ t, grid, fpc, selected, draggable, onSelect, onMove
   );
 }
 
+function PingMark({ x, y, grid }: { x: number; y: number; grid: number }) {
+  const ref = useRef<Konva.Group>(null);
+  useEffect(() => {
+    const g = ref.current; if (!g) return;
+    let raf = 0; const start = performance.now();
+    const tick = (now: number) => {
+      const t = ((now - start) % 1200) / 1200;
+      const ring = g.findOne('.wave');
+      if (ring) { ring.scale({ x: 0.4 + t * 1.6, y: 0.4 + t * 1.6 }); ring.opacity(1 - t); }
+      g.getLayer()?.batchDraw();
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <Group ref={ref} x={x} y={y}>
+      <Circle name="wave" radius={grid} stroke="#e8c877" strokeWidth={5} />
+      <Circle radius={grid * 0.18} fill="#e8c877" stroke="#1b1f2a" strokeWidth={2} />
+    </Group>
+  );
+}
+
 export function MapCanvas(p: CanvasProps) {
   const { scene, map, tokens, width, height, tool } = p;
   const grid = map?.gridSize ?? DEFAULT_GRID;
@@ -73,14 +110,31 @@ export function MapCanvas(p: CanvasProps) {
   const [fogDraft, setFogDraft] = useState<Set<string> | null>(null);
   const pinch = useRef<{ dist: number; center: { x: number; y: number } } | null>(null);
   const [, setFontsReady] = useState(false);
+  const [pingVisible, setPingVisible] = useState(false);
+  const pingAt = p.ping?.at ?? 0;
+  useEffect(() => {
+    if (!pingAt || Date.now() - pingAt > 4000) { setPingVisible(false); return; }
+    setPingVisible(true);
+    const t = setTimeout(() => setPingVisible(false), 4000 - (Date.now() - pingAt));
+    return () => clearTimeout(t);
+  }, [pingAt]);
   useEffect(() => { document.fonts?.ready.then(() => setFontsReady(true)).catch(() => undefined); }, []);
 
   // fit the map into view
+  const fr = p.fitRect;
   useEffect(() => {
     if (!width || !height) return;
-    const scale = Math.min(width / mapW, height / mapH, 1.5);
-    setView({ scale, x: (width - mapW * scale) / 2, y: (height - mapH * scale) / 2 });
-  }, [width, height, mapW, mapH, p.fitSignal, scene.id]);
+    const r = fr ?? { x: 0, y: 0, w: mapW, h: mapH };
+    const scale = Math.min(width / r.w, height / r.h, fr ? 4 : 1.5);
+    setView({ scale, x: (width - r.w * scale) / 2 - r.x * scale, y: (height - r.h * scale) / 2 - r.y * scale });
+  }, [width, height, mapW, mapH, p.fitSignal, scene.id, fr?.x, fr?.y, fr?.w, fr?.h]);
+
+  // report the visible map area (used to send the DM's framing to the TV)
+  const onViewRect = p.onViewRect;
+  useEffect(() => {
+    if (!onViewRect || !width || !height) return;
+    onViewRect({ x: -view.x / view.scale, y: -view.y / view.scale, w: width / view.scale, h: height / view.scale });
+  }, [view, width, height, onViewRect]);
 
   const toMap = () => {
     const st = stageRef.current; if (!st) return null;
@@ -102,6 +156,7 @@ export function MapCanvas(p: CanvasProps) {
   };
 
   const onDown = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+    if (p.readOnly) return;
     if ('touches' in e.evt && e.evt.touches.length > 1) return;
     const pt = toMap(); if (!pt) return;
     if (tool === 'ruler') setRuler({ x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y });
@@ -159,8 +214,10 @@ export function MapCanvas(p: CanvasProps) {
 
   return (
     <Stage ref={stageRef} width={width} height={height} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}
-      draggable={tool === 'select'}
+      draggable={tool === 'select' && !p.readOnly}
       onDragEnd={(e) => { if (e.target === stageRef.current) setView((v) => ({ ...v, x: e.target.x(), y: e.target.y() })); }}
+      onDblClick={() => { const pt = toMap(); if (pt && p.onPing && !p.readOnly) p.onPing(pt.x, pt.y); }}
+      onDblTap={() => { const pt = toMap(); if (pt && p.onPing && !p.readOnly) p.onPing(pt.x, pt.y); }}
       onWheel={onWheel} onMouseDown={onDown} onTouchStart={onDown} onMouseMove={onMove} onTouchMove={onTouchMove}
       onMouseUp={onUp} onTouchEnd={() => { pinch.current = null; onUp(); }}
       style={{ background: '#141821', touchAction: 'none', cursor: tool === 'select' ? 'grab' : 'crosshair' }}>
@@ -175,7 +232,7 @@ export function MapCanvas(p: CanvasProps) {
       </Layer>
       <Layer>
         {[...scene.templates, ...(draft ? [draft] : [])].map((t) => (
-          <TemplateShapeView key={t.id} t={t} grid={grid} fpc={fpc} selected={t.id === p.selectedTemplate} draggable={tool === 'select' && !p.playerView}
+          <TemplateShapeView key={t.id} t={t} grid={grid} fpc={fpc} selected={t.id === p.selectedTemplate} draggable={tool === 'select' && !p.playerView && !p.readOnly}
             onSelect={() => p.onSelectTemplate(t.id)}
             onMove={(x, y) => patch('scenes', scene.id, { templates: scene.templates.map((q) => (q.id === t.id ? { ...q, x, y } : q)) })} />
         ))}
@@ -190,16 +247,18 @@ export function MapCanvas(p: CanvasProps) {
           const initials = words.map((w) => w[0]).join('').slice(0, 2).toUpperCase() + (/\s(\d+)$/.exec(t.name)?.[1] ?? '');
           const rim = RIM[t.kind];
           const hpColor = hpFrac > 0.5 ? '#5fae7a' : hpFrac > 0.25 ? '#e0a43a' : '#d2493f';
-          const lk = Math.max(1, grid / 60), labelW = Math.max(64, t.name.length * 6.6 + 14) * lk;
+          const lk = Math.max(1, grid / 60, p.readOnly ? 1.3 / view.scale : 0), labelW = Math.max(64, t.name.length * 6.6 + 14) * lk;
           return (
-            <Group key={t.id} x={ox + t.x * grid + size / 2} y={oy + t.y * grid + size / 2} draggable={tool === 'select'}
+            <Group key={t.id} x={ox + t.x * grid + size / 2} y={oy + t.y * grid + size / 2} draggable={tool === 'select' && !p.readOnly}
               opacity={t.hidden ? 0.5 : 1}
               onClick={() => p.onSelect(t.id)} onTap={() => p.onSelect(t.id)}
               onDragStart={() => p.onSelect(t.id)} onDragEnd={(e) => moveToken(t, e.target)}>
               {active && <Circle radius={r + 9} stroke="#e8c877" strokeWidth={3} dash={[10, 6]} shadowColor="#e8c877" shadowBlur={10} />}
               <Circle radius={r + 3} fill="rgba(10,12,18,.55)" />
-              <Arc innerRadius={r + 1} outerRadius={r + 5} angle={360} fill="rgba(0,0,0,.45)" />
-              <Arc innerRadius={r + 1} outerRadius={r + 5} angle={360 * hpFrac} rotation={-90} fill={hpColor} />
+              {(!p.hideEnemyHp || t.kind === 'pc') && <>
+                <Arc innerRadius={r + 1} outerRadius={r + 5} angle={360} fill="rgba(0,0,0,.45)" />
+                <Arc innerRadius={r + 1} outerRadius={r + 5} angle={360 * hpFrac} rotation={-90} fill={hpColor} />
+              </>}
               <Circle radius={r} stroke={sel ? '#fff7df' : rim} strokeWidth={sel ? 4 : 3}
                 fillRadialGradientStartPoint={{ x: -r * 0.35, y: -r * 0.45 }} fillRadialGradientStartRadius={0}
                 fillRadialGradientEndPoint={{ x: 0, y: 0 }} fillRadialGradientEndRadius={r}
@@ -229,6 +288,7 @@ export function MapCanvas(p: CanvasProps) {
         </Layer>
       )}
       <Layer listening={false}>
+        {pingVisible && p.ping && <PingMark x={p.ping.x} y={p.ping.y} grid={grid} />}
         {ruler && (
           <>
             <Line points={[ruler.x1, ruler.y1, ruler.x2, ruler.y2]} stroke="#e8c877" strokeWidth={4 / view.scale} dash={[10 / view.scale, 6 / view.scale]} />

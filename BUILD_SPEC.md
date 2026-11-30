@@ -108,7 +108,7 @@ Every record has `id` (uuid string), `campaignId`, `createdAt`, `updatedAt`, and
 - [x] Works at phone width (≥ 375 px) and on desktop.
 
 ## 7. Status
-v1.0 shipped on 30 Nov 2026 as a browser app. v1.1 (the same day) added the visual refresh and D&D Beyond / PDF character import (paste or upload only; the app makes no network calls). Next: a Tauri desktop wrapper, a player screen, an optional D&D Beyond URL importer, AI prep, walls blocking vision, and hex grids.
+v1.0 shipped on 30 Nov 2026 as a browser app. v1.1 (the same day) added the visual refresh and D&D Beyond / PDF character import (paste or upload only; the app makes no network calls), and a players' TV screen (`#tv` window: map, fog, visible tokens, turn order, handouts, pings, DM-framed view), synced live through shared IndexedDB. Next: a Tauri desktop wrapper, a player screen, an optional D&D Beyond URL importer, AI prep, walls blocking vision, and hex grids.
 
 ## 8. Build order
 Phase 0, data layer + Compendium → Phase 1, Battle Map MVP → Phase 2, Campaign Brain → Phase 3, Battle Map depth (fog, AoE, effects, write-back) → Phase 4, Map Maker → Phase 5, extras (Tauri wrapper, player screen, D&D Beyond URL import, AI prep).

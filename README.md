@@ -1,6 +1,13 @@
 # Dragons And Dungeons
 
-A personal Dungeon Master toolkit: **Battle Map**, **Map Maker** and **Campaign Brain**, sharing one data layer, plus an SRD compendium.
+A personal Dungeon Master toolkit: **Battle Map**, **Players' TV screen**
+- In a scene, press the TV button and choose **Open TV window**. Drag that window onto the TV (or cast the tab), then press Full screen. You can also open the app in any tab with `#tv` on the end of the address.
+- The TV shows the map with solid fog, only the tokens players can see, a large turn banner and the turn order. Monster HP appears as words ("Hurt", "Bloodied") unless you turn on exact numbers.
+- **Match my view** frames the TV to what you're looking at. Double-click the map to ping a spot.
+- Use **Show on TV** on places, NPCs, items, notes or a session recap to put that text on screen. Secrets and DM notes never go to the TV.
+- Your DM window keeps everything else private. The TV window updates live because both windows share the same browser storage.
+
+**Map Maker** and **Campaign Brain**, sharing one data layer, plus an SRD compendium.
 
 Version 1.0. See `BUILD_SPEC.md` for scope, the data model and what's next.
 
@@ -29,6 +36,13 @@ Everything is stored in the browser (IndexedDB) on the device you use. Use **Cam
 - Dice roller that understands expressions like `2d6+3`, plus advantage, disadvantage and `4d6kh3`.
 - Player view: hidden tokens disappear and fog turns solid.
 - Pinch to zoom and drag to pan on touch screens.
+
+**Players' TV screen**
+- In a scene, press the TV button and choose **Open TV window**. Drag that window onto the TV (or cast the tab), then press Full screen. You can also open the app in any tab with `#tv` on the end of the address.
+- The TV shows the map with solid fog, only the tokens players can see, a large turn banner and the turn order. Monster HP appears as words ("Hurt", "Bloodied") unless you turn on exact numbers.
+- **Match my view** frames the TV to what you're looking at. Double-click the map to ping a spot.
+- Use **Show on TV** on places, NPCs, items, notes or a session recap to put that text on screen. Secrets and DM notes never go to the TV.
+- Your DM window keeps everything else private. The TV window updates live because both windows share the same browser storage.
 
 **Map Maker**
 - Paint 9 terrain types, drop 12 kinds of props, and draw walls along grid lines.

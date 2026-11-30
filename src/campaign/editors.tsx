@@ -10,6 +10,12 @@ import { useApp, TABLE_SECTION } from '../store';
 import { addMonsterTokens } from '../battle-map/actions';
 import { db } from '../data/db';
 import { Icon } from '../shared/icons';
+import { showHandout } from '../tv/tv';
+
+function TvButton({ campaignId, title, body }: { campaignId: string; title: string; body: string }) {
+  const notify = useApp((s) => s.notify);
+  return <Btn small onClick={async () => { await showHandout(campaignId, title, body); notify('Shown on the TV'); }} title="Show this on the players' TV screen"><Icon name="tv" size={16} /> Show on TV</Btn>;
+}
 
 type EditorProps<T extends TableName> = { snap: Snapshot; rec: TableMap[T] };
 
@@ -123,6 +129,7 @@ function NpcEditor({ snap, rec }: EditorProps<'npcs'>) {
       </Field>
       {showStats && tpl && <StatBlock m={tpl} />}
       {picking && <CompendiumPicker kind="monsters" title="Stat block for this NPC" onClose={() => setPicking(false)} onPick={(m) => { u({ creatureTemplateId: m.id }); setPicking(false); }} />}
+      <div className="row"><TvButton campaignId={rec.campaignId} title={rec.name} body={[rec.race, rec.role].filter(Boolean).join(', ')} /></div>
       <Field label="Secrets (DM only)" wide><MentionArea snap={snap} value={rec.secrets} onSave={(secrets) => u({ secrets })} rows={3} /></Field>
       <Field label="Notes" wide><MentionArea snap={snap} value={rec.notes} onSave={(notes) => u({ notes })} /></Field>
     </>
@@ -173,6 +180,7 @@ function ItemEditor({ snap, rec }: EditorProps<'items'>) {
         {rec.maxCharges > 0 && <Btn small onClick={() => u({ charges: rec.maxCharges })}>Recharge</Btn>}
       </div>
       <Field label="Notes" wide><MentionArea snap={snap} value={rec.notes} onSave={(notes) => u({ notes })} /></Field>
+      <div className="row"><TvButton campaignId={rec.campaignId} title={rec.identified ? rec.name : 'An unidentified item'} body={rec.identified ? (tpl ? [tpl.subtitle || `${tpl.category}, ${tpl.rarity.toLowerCase()}`, tpl.desc].filter(Boolean).join('\n') : rec.rarity) : `${rec.magic ? 'It hums with magic. ' : ''}You'll need to identify it to learn more.`} /></div>
       {tpl && <ItemCard it={tpl} />}
     </>
   );
@@ -192,6 +200,7 @@ function LocationEditor({ snap, rec }: EditorProps<'locations'>) {
         <Field label="Inside"><RefSelect snap={snap} table="locations" value={rec.parentId} onChange={(parentId) => parentId !== rec.id && u({ parentId })} /></Field>
       </div>
       <Field label="Description (read-aloud)" wide><MentionArea snap={snap} value={rec.description} onSave={(description) => u({ description })} /></Field>
+      {rec.description.trim() && <TvButton campaignId={rec.campaignId} title={rec.name} body={rec.description} />}
       <Field label="DM notes" wide><MentionArea snap={snap} value={rec.notes} onSave={(notes) => u({ notes })} /></Field>
       {(npcs.length > 0 || kids.length > 0 || items.length > 0) && <h4>Here</h4>}
       {kids.map((l) => <button key={l.id} className="link-row" onClick={() => open('locations', l.id)}>{l.name} <span className="muted small">place</span></button>)}
@@ -287,6 +296,7 @@ function SessionEditor({ snap, rec }: EditorProps<'sessions'>) {
         <Field label="XP awarded"><NumInput value={rec.xpAwarded} onSave={(xpAwarded) => u({ xpAwarded })} /></Field>
       </div>
       <Field label="Summary / recap" wide><MentionArea snap={snap} value={rec.summary} onSave={(summary) => u({ summary })} /></Field>
+      {rec.summary.trim() && <TvButton campaignId={rec.campaignId} title={`Previously… (session ${rec.number})`} body={rec.summary} />}
       <Field label="Loot handed out" wide><MentionArea snap={snap} value={rec.lootNotes} onSave={(lootNotes) => u({ lootNotes })} rows={2} /></Field>
       <h4>Timeline ({events.length})</h4>
       <div className="timeline">{events.map((e) => <EventRow key={e.id} e={e} snap={snap} />)}</div>
@@ -301,6 +311,7 @@ function NoteEditor({ snap, rec }: EditorProps<'notes'>) {
     <>
       <Title value={rec.title} onSave={(title) => u({ title })} />
       <MentionArea snap={snap} value={rec.body} onSave={(body) => u({ body })} rows={14} placeholder="Write anything. Type @ to link." />
+      {rec.body.trim() && <div className="row" style={{ marginTop: 8 }}><TvButton campaignId={rec.campaignId} title={rec.title} body={rec.body} /></div>}
     </>
   );
 }

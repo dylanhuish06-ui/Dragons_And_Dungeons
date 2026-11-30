@@ -35,8 +35,20 @@ export interface ItemTemplate extends Base, Named {
 
 export interface Condition { id: string; name: string; desc: string }
 
+export interface TvState {
+  sceneId: string;
+  /** Part of the map to frame, in map pixels; null shows the whole map. */
+  view: { x: number; y: number; w: number; h: number } | null;
+  showEnemyHp: boolean;
+  showInitiative: boolean;
+  handout: { title: string; body: string } | null;
+  ping: { x: number; y: number; at: number } | null;
+}
+
 export interface Campaign extends Base, Named {
   ruleset: '2014' | '2024'; description: string; currentSessionNumber: number;
+  /** What the players' TV screen shows. */
+  tv?: TvState;
 }
 
 export interface Abilities { str: number; dex: number; con: number; int: number; wis: number; cha: number }
