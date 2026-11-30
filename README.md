@@ -49,6 +49,11 @@ Everything is stored in the browser (IndexedDB) on the device you use. Use **Cam
 - Use the wall tool to draw walls and doors over an uploaded map, or erase them. Click a door to open or close it. Walls drawn in the Map Maker (which now has doors too) work the same way.
 - You can set how far PCs can see, or turn the limit off.
 
+**Prep with Claude**
+- On the Prep page, pick a next session plan, a players' recap, NPC voices, or ask anything. Claude reads a brief of your party, quests, NPCs (including secrets), places, recent sessions and notes.
+- When the app is opened from claude.ai, **Ask Claude** answers right there using your own Claude account; you'll be asked for permission the first time. Everywhere else, **Copy for Claude** copies the request with the whole brief so you can paste it into a chat, or **Download brief** saves it as a file.
+- Save the answer to Notes, or show a recap on the player screen.
+
 **Map Maker**
 - Paint 9 terrain types, drop 12 kinds of props, and draw walls along grid lines.
 - Undo, resize the map, and download it as a PNG.

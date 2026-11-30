@@ -123,3 +123,21 @@ describe('storage', () => {
     expect(await db.campaigns.count()).toBe(2);
   });
 });
+
+import { campaignBrief, prepPrompt } from './campaign/brief';
+describe('campaign brief for Claude', () => {
+  it('includes party, quests, NPC secrets and recent events, without mention syntax', async () => {
+    const { seedDemoCampaign } = await import('./data/demo');
+    const id = await seedDemoCampaign();
+    const snap = await loadSnapshot(id);
+    const brief = campaignBrief(snap);
+    expect(brief).toContain('Brannoc');
+    expect(brief).toContain('Find Mira Vance');
+    expect(brief).toContain('Secret: Owes money');
+    expect(brief).toContain('Session 1');
+    expect(brief).not.toMatch(/@\[/);
+    const p = prepPrompt('plan', brief, 'Keep it short');
+    expect(p).toContain('Plan session 2');
+    expect(p).toContain('The DM adds: Keep it short');
+  });
+});

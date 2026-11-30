@@ -8,6 +8,7 @@ import { RecordEditor, createRecord, EventComposer, EventRow } from './editors';
 import { prepSuggestions } from './prep';
 import { Icon, type IconName } from '../shared/icons';
 import { ImportPcModal } from '../import/ImportPcModal';
+import { ClaudePrep } from './ClaudePrep';
 
 const SECTIONS: { key: CampaignSection; label: string; icon: IconName }[] = [
   { key: 'prep', label: 'Prep', icon: 'compass' }, { key: 'sessions', label: 'Sessions', icon: 'scroll' },
@@ -115,6 +116,7 @@ function PrepView({ snap }: { snap: Snapshot }) {
 
   return (
     <div className="prep">
+      <ClaudePrep snap={snap} />
       <section className="card">
         <h2>Session {current}</h2>
         <div className="row wrap">
