@@ -68,6 +68,7 @@ function CharacterEditor({ snap, rec }: EditorProps<'characters'>) {
   return (
     <>
       <Title value={rec.name} onSave={(name) => u({ name })} sub={<input type="color" value={rec.color} onChange={(e) => u({ color: e.target.value })} title="Token colour" />} />
+      {rec.ddbId && <p className="small muted">Imported from <a className="linkish" href={`https://www.dndbeyond.com/characters/${rec.ddbId}`} target="_blank" rel="noreferrer">D&D Beyond #{rec.ddbId}</a>. To pull in changes, use Import again; it updates this PC.</p>}
       <div className="grid">
         <Field label="Player"><TextInput value={rec.player} onSave={(player) => u({ player })} /></Field>
         <Field label="Race / species"><TextInput value={rec.race} onSave={(race) => u({ race })} /></Field>

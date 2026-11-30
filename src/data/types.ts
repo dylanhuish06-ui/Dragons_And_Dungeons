@@ -46,6 +46,8 @@ export interface Character extends Base, Named {
   ac: number; maxHp: number; hp: number; tempHp: number; speed: number;
   abilities: Abilities; passivePerception: number; initiativeBonus: number;
   spells: string; notes: string; color: string;
+  /** D&D Beyond character id, when imported from there. */
+  ddbId?: string;
 }
 
 export interface NPC extends Base, Named {

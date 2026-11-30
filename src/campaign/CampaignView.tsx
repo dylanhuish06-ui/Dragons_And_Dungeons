@@ -7,6 +7,7 @@ import { Btn, Empty, MentionText } from '../shared/ui';
 import { RecordEditor, createRecord, EventComposer, EventRow } from './editors';
 import { prepSuggestions } from './prep';
 import { Icon, type IconName } from '../shared/icons';
+import { ImportPcModal } from '../import/ImportPcModal';
 
 const SECTIONS: { key: CampaignSection; label: string; icon: IconName }[] = [
   { key: 'prep', label: 'Prep', icon: 'compass' }, { key: 'sessions', label: 'Sessions', icon: 'scroll' },
@@ -60,6 +61,7 @@ export function CampaignView({ snap }: { snap: Snapshot }) {
 function ListDetail({ snap, section, table, selId }: { snap: Snapshot; section: CampaignSection; table: TableName; selId?: string }) {
   const openSection = useApp((s) => s.openSection);
   const [filter, setFilter] = useState('');
+  const [importing, setImporting] = useState(false);
   const rows = sortRows(table, snap[table] as unknown as Record<string, unknown>[]).filter((r) => !filter || titleOf(table, r).toLowerCase().includes(filter.toLowerCase()));
   const label = SECTIONS.find((s) => s.key === section)!.label;
   const add = async () => { const id = await createRecord(table, snap.campaigns[0].id); openSection(section, id); };
@@ -68,8 +70,10 @@ function ListDetail({ snap, section, table, selId }: { snap: Snapshot; section: 
       <div className="list-pane">
         <div className="list-head">
           <input placeholder={`Filter ${label.toLowerCase()}…`} value={filter} onChange={(e) => setFilter(e.target.value)} />
+          {table === 'characters' && <Btn small onClick={() => setImporting(true)} title="Import from D&D Beyond or a PDF sheet">Import</Btn>}
           <Btn kind="primary" small onClick={add}>+ New</Btn>
         </div>
+        {importing && <ImportPcModal snap={snap} onClose={() => setImporting(false)} onDone={(id) => { setImporting(false); openSection(section, id); }} />}
         {rows.length === 0 && <Empty>No {label.toLowerCase()} yet.</Empty>}
         {rows.map((r) => (
           <button key={String(r.id)} className={'list-row' + (r.id === selId ? ' active' : '')} onClick={() => openSection(section, String(r.id))}>

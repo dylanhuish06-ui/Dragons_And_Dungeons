@@ -43,6 +43,11 @@ Everything is stored in the browser (IndexedDB) on the device you use. Use **Cam
 - Prep view suggests what to plan next, based on open quests, NPCs who came up last session, hostile factions, unidentified items, wounded PCs and quests nobody has touched in a while.
 - Search across the whole campaign, and export or import a campaign as a single JSON file.
 
+**Character import**
+- From D&D Beyond: make the character public, paste its link, open the generated data link, then copy and paste the JSON. Scores, HP, AC, initiative, passive Perception, spells and inventory (with attunement and charges) are worked out from the raw data.
+- From a fillable PDF sheet, such as D&D Beyond's Export to PDF or the official sheet.
+- You check everything before it's saved. Importing again updates the existing PC and its tokens. The app never contacts D&D Beyond itself.
+
 **Compendium**
 - SRD 5.1: 334 monsters, 319 spells, 476 items and magic items, and 15 conditions, all searchable and filterable.
 - Create homebrew monsters, spells and items; they're saved with the campaign.
