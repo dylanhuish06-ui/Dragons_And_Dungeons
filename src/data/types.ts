@@ -64,7 +64,7 @@ export interface Character extends Base, Named {
   ddbId?: string;
 }
 
-export interface NPC extends Base, Named {
+export interface NPC extends Base, Named, Sourced {
   role: string; race: string; attitude: 'friendly' | 'neutral' | 'hostile';
   status: 'alive' | 'dead' | 'missing'; locationId: string; factionId: string;
   creatureTemplateId: string; secrets: string; notes: string;
@@ -72,16 +72,41 @@ export interface NPC extends Base, Named {
 
 export type OwnerType = 'pc' | 'npc' | 'location' | 'party' | 'none';
 
-export interface Item extends Base, Named {
+export interface Item extends Base, Named, Sourced {
   itemTemplateId: string; ownerType: OwnerType; ownerId: string;
   magic: boolean; rarity: string; attuned: boolean; requiresAttunement: boolean; identified: boolean;
   charges: number; maxCharges: number; notes: string;
 }
 
-export interface Location extends Base, Named { kind: string; parentId: string; description: string; notes: string }
-export interface Faction extends Base, Named { goals: string; attitude: 'ally' | 'neutral' | 'hostile'; notes: string }
+/** A page in one of the campaign's source books. `doc` is the book's name, so links survive export and re-import. */
+export interface SourceRef { doc: string; page: number; label?: string }
+/** Records that can point at pages of the source material. */
+export interface Sourced { sources?: SourceRef[] }
 
-export interface Quest extends Base {
+export interface Location extends Base, Named, Sourced {
+  kind: string; parentId: string; description: string; notes: string;
+  /** What makes this place unlike anywhere else, one per line. Shown first everywhere. */
+  traits?: string[];
+  /** Sights, sounds and smells. */
+  atmosphere?: string;
+  climate?: string; population?: string; ruler?: string; dangers?: string;
+}
+export interface Faction extends Base, Named, Sourced { goals: string; attitude: 'ally' | 'neutral' | 'hostile'; notes: string }
+
+export type LoreCategory = 'geography' | 'history' | 'society' | 'faction' | 'religion' | 'magic' | 'other';
+/** A piece of world info: a region, an era, a people, a god, a kind of magic. */
+export interface Lore extends Base, Sourced {
+  title: string; category: LoreCategory;
+  /** One line shown in the chart. */
+  summary: string; body: string;
+  /** What the players know (safe to show them). Body stays DM-only. */
+  common: string;
+}
+
+/** A source book (PDF) kept in this browser for this campaign. Never exported. */
+export interface SourceDoc extends Base, Named { file: Blob | null; pageCount: number; size: number }
+
+export interface Quest extends Base, Sourced {
   title: string; status: 'open' | 'done' | 'failed'; hook: string; nextStep: string; giverNpcId: string; notes: string;
   lastTouchedSession: number;
 }
@@ -138,7 +163,7 @@ export interface Token extends Base, Named {
   conditions: string[]; effects: Effect[]; hidden: boolean; color: string;
 }
 
-export interface Encounter extends Base, Named {
+export interface Encounter extends Base, Named, Sourced {
   creatures: { templateId: string; count: number }[]; difficulty: string; notes: string; questId: string; locationId: string;
 }
 
@@ -151,12 +176,12 @@ export interface GameEvent extends Base {
   sessionNumber: number; when: number; type: EventType; text: string;
 }
 
-export interface Note extends Base { title: string; body: string }
+export interface Note extends Base, Sourced { title: string; body: string }
 
 export interface TableMap {
   campaigns: Campaign; characters: Character; npcs: NPC; items: Item; locations: Location;
   factions: Faction; quests: Quest; maps: MapRecord; scenes: Scene; tokens: Token;
-  encounters: Encounter; sessions: Session; events: GameEvent; notes: Note;
+  encounters: Encounter; sessions: Session; events: GameEvent; notes: Note; lore: Lore; sourceDocs: SourceDoc;
   creatures: CreatureTemplate; spells: SpellTemplate; itemTemplates: ItemTemplate;
 }
 export type TableName = keyof TableMap;

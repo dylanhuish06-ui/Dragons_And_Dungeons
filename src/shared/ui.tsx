@@ -59,7 +59,7 @@ export function MentionText(p: { text: string; empty?: string }) {
     <span className="mention-text">
       {segments(p.text).map((s, i) => 'text' in s
         ? <span key={i}>{s.text}</span>
-        : <button key={i} className={`chip chip-${s.mention.type}`} onClick={() => openDrawer(MENTION_TABLE[s.mention.type], s.mention.id)}>{s.mention.name}</button>)}
+        : <button key={i} className={`chip chip-${s.mention.type}`} data-glance={`${MENTION_TABLE[s.mention.type]}:${s.mention.id}`} onClick={() => openDrawer(MENTION_TABLE[s.mention.type], s.mention.id)}>{s.mention.name}</button>)}
     </span>
   );
 }
@@ -74,7 +74,7 @@ function candidates(snap: Snapshot): Candidate[] {
   return out;
 }
 
-const TYPE_LABEL: Record<MentionType, string> = { pc: 'PC', npc: 'NPC', item: 'Item', location: 'Place', faction: 'Faction', quest: 'Quest', note: 'Note', session: 'Session', monster: 'Monster' };
+const TYPE_LABEL: Record<MentionType, string> = { pc: 'PC', npc: 'NPC', item: 'Item', location: 'Place', faction: 'Faction', quest: 'Quest', note: 'Note', session: 'Session', monster: 'Monster', lore: 'World' };
 
 /** Textarea with @-mention picker; saves on blur. Shows a rendered preview when not focused. */
 export function MentionArea(p: { snap: Snapshot; value: string; onSave: (v: string) => void; placeholder?: string; rows?: number }) {

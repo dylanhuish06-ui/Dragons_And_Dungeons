@@ -6,6 +6,7 @@ import { useLive } from '../live/liveStore';
 import { Btn, MentionText, Select } from '../shared/ui';
 import { Icon, type IconName } from '../shared/icons';
 import { showHandout } from '../tv/tv';
+import { showSource } from '../sources/SourceViewer';
 import { relevance, type Ranked } from './relevance';
 import type { TableName } from '../data/types';
 
@@ -18,7 +19,7 @@ function Group({ title, icon, table, rows, empty, compact }: { title: string; ic
       <h3><Icon name={icon} /> {title}</h3>
       {!rows.length && <p className="small muted">{empty}</p>}
       {rows.map((r) => (
-        <button key={r.id} className="rel-row" onClick={() => open(table, r.id)} data-tip={r.reasons.join(' · ')}>
+        <button key={r.id} className="rel-row" onClick={() => open(table, r.id)} data-glance={`${table}:${r.id}`} data-tip={r.reasons.join(' · ')}>
           <b>{r.title}</b>
           {r.sub && <span className="small muted">{r.sub}</span>}
           <span className="rel-reasons">{r.reasons.slice(0, compact ? 2 : 3).map((x) => <i key={x}>{x}</i>)}</span>
@@ -56,11 +57,15 @@ export function RelevantView({ snap, compact }: { snap: Snapshot; compact?: bool
         {L ? (
           <>
             {!compact && <h2>{L.name}{L.kind && <span className="small muted"> · {L.kind}</span>}</h2>}
+            {!!L.traits?.length && <ul className="traits">{L.traits.slice(0, compact ? 3 : 6).map((t) => <li key={t}>{t}</li>)}</ul>}
             {L.description && <div className="mention-view read-aloud"><MentionText text={L.description} /></div>}
+            {L.atmosphere && <p className="atmosphere"><MentionText text={L.atmosphere} /></p>}
+            {L.dangers && !compact && <p className="small"><b>Dangers:</b> <MentionText text={L.dangers} /></p>}
             {L.notes && !compact && <p className="small"><b>DM notes:</b> <MentionText text={L.notes} /></p>}
             <div className="row wrap">
               {L.description && <Btn small onClick={async () => { await showHandout(campaign.id, L.name, L.description); notify('Shown on the player screen'); }}><Icon name="tv" size={14} /> Show players</Btn>}
               <Btn small kind="ghost" onClick={() => useApp.getState().openDrawer('locations', L.id)}>Open place</Btn>
+              {(L.sources ?? []).slice(0, 3).map((r, i) => <Btn key={i} small kind="ghost" onClick={() => showSource({ doc: r.doc, page: r.page })} tip={`Open ${r.doc} at page ${r.page}`}><Icon name="book" size={14} /> p. {r.page}</Btn>)}
             </div>
           </>
         ) : <p className="small muted">Pick where the party is, or mention a place with @ in your session log and the app will work it out.</p>}
@@ -71,7 +76,7 @@ export function RelevantView({ snap, compact }: { snap: Snapshot; compact?: bool
         <Group title="Items" icon="gem" table="items" rows={itemRows} empty="No magic items to watch." compact={compact} />
         <Group title="Nearby places" icon="pin" table="locations" rows={placeRows} empty="No other places linked yet." compact={compact} />
       </div>
-      {!compact && <p className="small muted">Ranked by where the party is, what came up in the last two sessions, your recent notes{listening ? ' and names just heard at the table' : ''}. Hover a card to see why it's here.</p>}
+      {!compact && <p className="small muted">Ranked by where the party is, what came up in the last two sessions, your recent notes{listening ? ' and names just heard at the table' : ''}. Hover a card for a quick look; tap to open it.</p>}
     </div>
   );
 }

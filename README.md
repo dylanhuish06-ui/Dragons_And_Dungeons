@@ -99,5 +99,13 @@ Everything is stored in the browser (IndexedDB) on the device you use. Use **Cam
 - **Hover tips** on every tool, tab and button; condition buttons show the SRD rule; hover a token for HP, AC, conditions and effects.
 - A D&D-themed skin: leather and gilt, Cinzel headings, red-lacquer actions.
 
+## v1.6: world, source books, session summary
+- **World** (Campaign → World): one searchable chart of geography, history, peoples, factions, religion and magic. Your places and factions appear automatically; add world entries for everything else. Switch between Chart and Cards.
+- **Places with character**: unique traits (shown first everywhere), atmosphere, climate, population, who runs it, dangers.
+- **Source books**: add your own PDFs (kept in this browser, never exported). Every record has Source pages: tap one to open the book there, or Find in book to jump to the page that mentions it, then Link page. The viewer searches the whole book and pops out to a second screen.
+- **Quick-glance cards**: hover a person, quest, item or place anywhere for the facts you need (stats, where, wants, next step, secrets), with why it matters right now.
+- **Session summary**: last time, where they are, threads to pull, who is likely to appear, fights ready here, and pages to have open. Detailed notes are written from the relevant pages of your source books.
+- Deleting a session takes its log with it and winds the session counter back.
+
 ## Licence note
 Includes material from the System Reference Document 5.1 by Wizards of the Coast LLC, licensed under CC-BY-4.0. Data structured by the 5e-bits/5e-database project.

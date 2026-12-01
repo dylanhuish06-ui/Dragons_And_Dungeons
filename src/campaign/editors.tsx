@@ -2,7 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { create, patch, remove } from '../data/db';
 import { backlinks, titleOf, type Snapshot } from '../data/campaignData';
 import { abilityMod, fmtMod, SIZE_CELLS } from '../data/srd';
-import type { Character, Encounter, Faction, GameEvent, Item, Location, NPC, Note, OwnerType, Quest, Session, TableMap, TableName, EventType } from '../data/types';
+import type { Character, Encounter, Faction, GameEvent, Item, Location, Lore, LoreCategory, NPC, Note, OwnerType, Quest, Session, SourceRef, TableMap, TableName, EventType } from '../data/types';
+import { SourceRefs } from '../sources/SourcesView';
+import { LORE_LABEL } from '../shared/Glance';
 import { Btn, ConfirmBtn, Field, MentionArea, MentionText, NumInput, RefSelect, Select, TextInput, Toggle, Empty } from '../shared/ui';
 import { CompendiumPicker, useCompendium } from '../compendium/Picker';
 import { ItemCard, StatBlock } from '../compendium/StatBlock';
@@ -16,6 +18,8 @@ function TvButton({ campaignId, title, body }: { campaignId: string; title: stri
   const notify = useApp((s) => s.notify);
   return <Btn small onClick={async () => { await showHandout(campaignId, title, body); notify('Shown on the player screen'); }} title="Show this on the player screen"><Icon name="tv" size={16} /> Show players</Btn>;
 }
+
+const SOURCED: TableName[] = ['locations', 'npcs', 'factions', 'quests', 'items', 'encounters', 'notes', 'lore'];
 
 type EditorProps<T extends TableName> = { snap: Snapshot; rec: TableMap[T] };
 
@@ -34,15 +38,17 @@ export function RecordEditor({ table, id, snap }: { table: TableName; id: string
       case 'notes': return <NoteEditor snap={snap} rec={rec as Note} />;
       case 'encounters': return <EncounterEditor snap={snap} rec={rec as Encounter} />;
       case 'events': return <EventEditor snap={snap} rec={rec as GameEvent} />;
+      case 'lore': return <LoreEditor snap={snap} rec={rec as Lore} />;
       default: return <p className="muted">No editor for {table}.</p>;
     }
   })();
   return (
     <div className="editor">
       {body}
+      {SOURCED.includes(table) && <SourceRefs table={table} id={id} name={titleOf(table, rec as Record<string, unknown>)} refs={(rec as { sources?: SourceRef[] }).sources ?? []} />}
       <Backlinks snap={snap} id={id} />
       <div className="editor-foot">
-        <ConfirmBtn small onConfirm={() => { remove(table, id); useApp.getState().closeDrawer(); }}>Delete</ConfirmBtn>
+        <ConfirmBtn small label={table === 'sessions' ? 'Tap again: deletes the session and its log' : undefined} onConfirm={() => { remove(table, id); useApp.getState().closeDrawer(); }}>Delete</ConfirmBtn>
       </div>
     </div>
   );
@@ -55,7 +61,7 @@ function Backlinks({ snap, id }: { snap: Snapshot; id: string }) {
   return (
     <div className="backlinks">
       <h4>Mentioned in</h4>
-      {links.map((l) => <button key={l.table + l.id} className="link-row" onClick={() => open(l.table, l.id)}>{l.title} <span className="muted">· {TABLE_SECTION[l.table] ?? l.table}</span></button>)}
+      {links.map((l) => <button key={l.table + l.id} className="link-row" data-glance={`${l.table}:${l.id}`} onClick={() => open(l.table, l.id)}>{l.title} <span className="muted">· {TABLE_SECTION[l.table] ?? l.table}</span></button>)}
     </div>
   );
 }
@@ -96,7 +102,7 @@ function CharacterEditor({ snap, rec }: EditorProps<'characters'>) {
       </div>
       <Btn small onClick={() => u({ hp: rec.maxHp, tempHp: 0 })}>Long rest (full HP)</Btn>
       <h4>Inventory {attuned > 0 && <span className={attuned > 3 ? 'warn' : 'muted'}>· attuned {attuned}/3</span>}</h4>
-      {items.length ? items.map((i) => <button key={i.id} className="link-row" onClick={() => open('items', i.id)}>{i.name}{i.attuned ? ' (attuned)' : ''}{i.magic && !i.identified ? ' (unidentified)' : ''}{i.maxCharges ? ` · ${i.charges}/${i.maxCharges} charges` : ''}</button>) : <p className="muted">Nothing yet. Add items in the Items section.</p>}
+      {items.length ? items.map((i) => <button key={i.id} className="link-row" data-glance={`items:${i.id}`} onClick={() => open('items', i.id)}>{i.name}{i.attuned ? ' (attuned)' : ''}{i.magic && !i.identified ? ' (unidentified)' : ''}{i.maxCharges ? ` · ${i.charges}/${i.maxCharges} charges` : ''}</button>) : <p className="muted">Nothing yet. Add items in the Items section.</p>}
       <Field label="Spells & features" wide><MentionArea snap={snap} value={rec.spells} onSave={(spells) => u({ spells })} rows={3} placeholder="Spells known, features, things to remember" /></Field>
       <Field label="Notes" wide><MentionArea snap={snap} value={rec.notes} onSave={(notes) => u({ notes })} /></Field>
     </>
@@ -199,13 +205,46 @@ function LocationEditor({ snap, rec }: EditorProps<'locations'>) {
         <Field label="Kind"><TextInput value={rec.kind} onSave={(kind) => u({ kind })} placeholder="City, dungeon, tavern…" /></Field>
         <Field label="Inside"><RefSelect snap={snap} table="locations" value={rec.parentId} onChange={(parentId) => parentId !== rec.id && u({ parentId })} /></Field>
       </div>
+      <Field label="What makes it unique (one per line)" wide><LinesInput value={rec.traits ?? []} onSave={(traits) => u({ traits })} placeholder={'The thing players will remember: a smell, a rule, a landmark, a strange custom.\nOne per line; the first three show everywhere this place appears.'} /></Field>
       <Field label="Description (read-aloud)" wide><MentionArea snap={snap} value={rec.description} onSave={(description) => u({ description })} /></Field>
       {rec.description.trim() && <TvButton campaignId={rec.campaignId} title={rec.name} body={rec.description} />}
+      <Field label="Atmosphere: sights, sounds, smells" wide><MentionArea snap={snap} value={rec.atmosphere ?? ''} onSave={(atmosphere) => u({ atmosphere })} rows={2} placeholder="What the senses catch first" /></Field>
+      <div className="grid">
+        <Field label="Climate & weather"><TextInput value={rec.climate ?? ''} onSave={(climate) => u({ climate })} /></Field>
+        <Field label="Population"><TextInput value={rec.population ?? ''} onSave={(population) => u({ population })} placeholder="Who lives here, how many" /></Field>
+        <Field label="Ruled or run by"><TextInput value={rec.ruler ?? ''} onSave={(ruler) => u({ ruler })} /></Field>
+      </div>
+      <Field label="Dangers & hazards" wide><MentionArea snap={snap} value={rec.dangers ?? ''} onSave={(dangers) => u({ dangers })} rows={2} /></Field>
       <Field label="DM notes" wide><MentionArea snap={snap} value={rec.notes} onSave={(notes) => u({ notes })} /></Field>
       {(npcs.length > 0 || kids.length > 0 || items.length > 0) && <h4>Here</h4>}
-      {kids.map((l) => <button key={l.id} className="link-row" onClick={() => open('locations', l.id)}>{l.name} <span className="muted small">place</span></button>)}
-      {npcs.map((n) => <button key={n.id} className="link-row" onClick={() => open('npcs', n.id)}>{n.name} <span className="muted small">{n.role || 'NPC'}</span></button>)}
-      {items.map((i) => <button key={i.id} className="link-row" onClick={() => open('items', i.id)}>{i.name} <span className="muted small">item</span></button>)}
+      {kids.map((l) => <button key={l.id} className="link-row" data-glance={`locations:${l.id}`} onClick={() => open('locations', l.id)}>{l.name} <span className="muted small">place</span></button>)}
+      {npcs.map((n) => <button key={n.id} className="link-row" data-glance={`npcs:${n.id}`} onClick={() => open('npcs', n.id)}>{n.name} <span className="muted small">{n.role || 'NPC'}</span></button>)}
+      {items.map((i) => <button key={i.id} className="link-row" data-glance={`items:${i.id}`} onClick={() => open('items', i.id)}>{i.name} <span className="muted small">item</span></button>)}
+    </>
+  );
+}
+
+/** A textarea that saves as a list, one entry per line. */
+function LinesInput({ value, onSave, placeholder }: { value: string[]; onSave: (v: string[]) => void; placeholder?: string }) {
+  const [v, setV] = useState(value.join('\n'));
+  return <textarea className="lines-input" rows={Math.max(3, value.length + 1)} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)}
+    onBlur={() => { const next = v.split('\n').map((x) => x.trim()).filter(Boolean); if (next.join('\n') !== value.join('\n')) onSave(next); }} />;
+}
+
+const LORE_CATS = (Object.keys(LORE_LABEL) as LoreCategory[]).map((value) => ({ value, label: LORE_LABEL[value] }));
+
+function LoreEditor({ snap, rec }: EditorProps<'lore'>) {
+  const u = up('lore', rec.id);
+  return (
+    <>
+      <Title value={rec.title} onSave={(title) => u({ title })} />
+      <div className="grid">
+        <Field label="Kind"><Select value={rec.category} options={LORE_CATS} onChange={(category) => u({ category })} /></Field>
+      </div>
+      <Field label="At a glance (one line for the chart)" wide><TextInput value={rec.summary} onSave={(summary) => u({ summary })} placeholder="The one thing to remember" /></Field>
+      <Field label="What the players know" wide><MentionArea snap={snap} value={rec.common} onSave={(common) => u({ common })} rows={3} placeholder="Common knowledge, rumours, what a local would say" /></Field>
+      {rec.common.trim() && <TvButton campaignId={rec.campaignId} title={rec.title} body={rec.common} />}
+      <Field label="The full story (DM only)" wide><MentionArea snap={snap} value={rec.body} onSave={(body) => u({ body })} rows={6} /></Field>
     </>
   );
 }
@@ -221,7 +260,7 @@ function FactionEditor({ snap, rec }: EditorProps<'factions'>) {
       <Field label="Goals" wide><MentionArea snap={snap} value={rec.goals} onSave={(goals) => u({ goals })} rows={3} /></Field>
       <Field label="Notes" wide><MentionArea snap={snap} value={rec.notes} onSave={(notes) => u({ notes })} /></Field>
       <h4>Members</h4>
-      {members.length ? members.map((n) => <button key={n.id} className="link-row" onClick={() => open('npcs', n.id)}>{n.name}{n.role ? ` · ${n.role}` : ''}</button>) : <p className="muted">Set an NPC's faction to list them here.</p>}
+      {members.length ? members.map((n) => <button key={n.id} className="link-row" data-glance={`npcs:${n.id}`} onClick={() => open('npcs', n.id)}>{n.name}{n.role ? ` · ${n.role}` : ''}</button>) : <p className="muted">Set an NPC's faction to list them here.</p>}
     </>
   );
 }

@@ -1,17 +1,17 @@
 // Mentions: `@[Display Name](type:id)` inside any text field.
 import type { TableName } from './types';
 
-export type MentionType = 'pc' | 'npc' | 'item' | 'location' | 'faction' | 'quest' | 'note' | 'session' | 'monster';
+export type MentionType = 'pc' | 'npc' | 'item' | 'location' | 'faction' | 'quest' | 'note' | 'session' | 'monster' | 'lore';
 
 export const MENTION_TABLE: Record<MentionType, TableName> = {
   pc: 'characters', npc: 'npcs', item: 'items', location: 'locations', faction: 'factions',
-  quest: 'quests', note: 'notes', session: 'sessions', monster: 'creatures',
+  quest: 'quests', note: 'notes', session: 'sessions', monster: 'creatures', lore: 'lore',
 };
 
 export interface Mention { name: string; type: MentionType; id: string }
 export type Segment = { text: string } | { mention: Mention };
 
-const RE = /@\[([^\]]+)\]\((pc|npc|item|location|faction|quest|note|session|monster):([^)\s]+)\)/g;
+const RE = /@\[([^\]]+)\]\((pc|npc|item|location|faction|quest|note|session|monster|lore):([^)\s]+)\)/g;
 
 export function parseMentions(text: string): Mention[] {
   const out: Mention[] = [];

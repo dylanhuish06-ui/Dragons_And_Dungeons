@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 
 const P: Record<string, ReactNode> = {
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" /></>,
   map: <><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></>,
   brush: <><path d="M14 4l6 6-8 8-3-3z" /><path d="M9 15c-3 0-5 2-5 5 3 0 5-2 5-5z" /></>,
   book: <><path d="M4 5c3-1 6-1 8 1v14c-2-2-5-2-8-1z" /><path d="M20 5c-3-1-6-1-8 1v14c2-2 5-2 8-1z" /></>,

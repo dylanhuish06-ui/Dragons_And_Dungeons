@@ -104,12 +104,12 @@ export function GeneratePanel({ snap, incoming }: { snap: Snapshot; incoming: { 
         <textarea rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="A goblin ambush on a forest road at dusk, a fallen tree across the path, a stream to the north" />
       </Field>
       <div className="row wrap">
-        {claude && <Btn kind="primary" disabled={busy || !desc.trim()} onClick={design}>{busy ? 'Claude is designing…' : 'Design with Claude'}</Btn>}
+        {claude && <Btn kind="primary" disabled={busy || !desc.trim()} onClick={design}>{busy ? 'Designing…' : 'Design it for me'}</Btn>}
         {busy && <Btn onClick={() => ctl.current?.abort()}>Stop</Btn>}
         <Btn kind={claude ? 'default' : 'primary'} disabled={!desc.trim()} onClick={readLocal}>Build from description</Btn>
         <Btn onClick={() => roll(spec)}>Generate 3 options</Btn>
       </div>
-      {claude === false && <p className="small muted">Open the app from claude.ai to have Claude design maps. The built-in generator reads your description either way.</p>}
+      {claude === false && <p className="small muted">The built-in generator reads your description. AI design is available in the hosted version of the app.</p>}
       {err && <p className="error-box">{err}</p>}
       <details className="howto">
         <summary>Your map preferences (used for every map)</summary>
@@ -162,7 +162,7 @@ export function IdeasPanel({ snap, onCustomise }: { snap: Snapshot; onCustomise:
       <h2>Maps for session {snap.campaigns[0].currentSessionNumber}</h2>
       <p className="small muted">Proposals based on your open quests, planned encounters, recent sessions and notes, built to your map preferences.</p>
       <div className="row wrap">
-        {claude && <Btn kind="primary" disabled={busy} onClick={fromClaude}>{busy ? 'Claude is reading your campaign…' : 'Suggest maps with Claude'}</Btn>}
+        {claude && <Btn kind="primary" disabled={busy} onClick={fromClaude}>{busy ? 'Reading your campaign…' : 'Suggest maps from my campaign'}</Btn>}
         <Btn kind={claude ? 'default' : 'primary'} onClick={fromNotes}>Suggest from my notes</Btn>
       </div>
       {err && <p className="error-box">{err}</p>}

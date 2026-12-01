@@ -13,6 +13,9 @@ import { MapMakerView } from './map-maker/MapMakerView';
 import { seedDemoCampaign, ambushMap } from './data/demo';
 import { LiveIndicator } from './live/LivePanel';
 import { TooltipLayer } from './shared/Tooltip';
+import { Glance } from './shared/Glance';
+import { SourcePanel } from './sources/SourceViewer';
+import type { TableName } from './data/types';
 import { renderMaker } from './map-maker/render';
 import { Icon, BrandMark, type IconName } from './shared/icons';
 
@@ -68,7 +71,8 @@ export default function App() {
       )}
       {manage && <CampaignManager onClose={() => setManage(false)} />}
       {toast && <div className="toast">{toast}</div>}
-      <TooltipLayer />
+      <TooltipLayer renderGlance={(ref, why) => { const [t, id] = ref.split(':'); return <Glance snap={snap} table={t as TableName} id={id} why={why} />; }} />
+      <SourcePanel />
     </div>
   );
 }

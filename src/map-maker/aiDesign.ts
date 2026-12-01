@@ -57,7 +57,7 @@ export async function claudeAvailable(): Promise<boolean> { return !!(await samp
 /** Claude designs one map to the DM's description and standing preferences. */
 export async function designWithClaude(description: string, houseStyle: string, context: string, signal?: AbortSignal): Promise<MapSpec> {
   const json = await sampleJson();
-  if (!json) throw Object.assign(new Error('Claude is not available here'), { code: 'not_granted' });
+  if (!json) throw Object.assign(new Error('AI design is not available here'), { code: 'not_granted' });
   const prompt = `You design tactical battle maps for a D&D 5e game. Design ONE map for this request.
 
 Request: ${description}
@@ -78,7 +78,7 @@ const IdeasSchema = z.array(z.object({ title: z.string(), why: z.string().defaul
 /** Claude reads the campaign and proposes the maps the next session is likely to need. */
 export async function suggestWithClaude(brief: string, houseStyle: string, count: number, signal?: AbortSignal): Promise<MapIdea[]> {
   const json = await sampleJson();
-  if (!json) throw Object.assign(new Error('Claude is not available here'), { code: 'not_granted' });
+  if (!json) throw Object.assign(new Error('AI design is not available here'), { code: 'not_granted' });
   const prompt = `You help a Dungeon Master prepare battle maps for their NEXT D&D session. Read the campaign brief and propose the ${count} maps they are most likely to need (fights, chases, tense scenes), following the open quests, planned encounters and loose ends.
 ${houseStyle.trim() ? `The DM's standing preferences for every map: ${houseStyle.trim()}\n` : ''}
 ${SPEC_GUIDE}
@@ -125,7 +125,7 @@ const ReviewSchema = z.array(z.object({ title: z.string(), quote: z.string().def
 /** Claude reads a whole recorded session and lists the encounters in it, each with a map. */
 export async function encountersFromTranscript(transcript: string, context: string, houseStyle: string, signal?: AbortSignal): Promise<(LiveVerdict & { quote: string })[]> {
   const json = await sampleJson();
-  if (!json) throw Object.assign(new Error('Claude is not available here'), { code: 'not_granted' });
+  if (!json) throw Object.assign(new Error('AI design is not available here'), { code: 'not_granted' });
   const prompt = `This is a transcript of a D&D session (speech-to-text, so expect errors). List every combat encounter or tactical scene that happens or is set up, in order, and design a battle map for each.
 ${context.trim() ? `Campaign context: ${context.trim().slice(0, 2000)}\n` : ''}${houseStyle.trim() ? `DM's map preferences: ${houseStyle.trim()}\n` : ''}
 ${SPEC_GUIDE}

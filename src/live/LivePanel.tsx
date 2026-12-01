@@ -40,7 +40,7 @@ function SuggestionCard({ s, snap, compact }: { s: Suggestion; snap: Snapshot; c
       <MapThumb data={s.gen.data} cell={compact ? 7 : 10} />
       <div className="suggestion-body">
         <b>{s.title}</b>
-        {s.refining ? <span className="small muted thinking">Claude is checking this…</span> : <span className="small muted">{s.source === 'claude' ? 'Designed by Claude' : s.source === 'transcript' ? 'From the transcript' : s.source === 'manual' ? 'You asked' : 'Heard at the table'} · {describeSpec(s.spec)}</span>}
+        {s.refining ? <span className="small muted thinking">Checking this…</span> : <span className="small muted">{s.source === 'claude' ? 'Designed for you' : s.source === 'transcript' ? 'From the transcript' : s.source === 'manual' ? 'You asked' : 'Heard at the table'} · {describeSpec(s.spec)}</span>}
         {s.setting && <span className="small">{s.setting}</span>}
         {s.creatures.length > 0 && <span className="small">Foes: {s.creatures.map((c) => `${c.count} × ${c.name}`).join(', ')}</span>}
         {s.quote && <span className="quote">"…{s.quote.slice(-140)}"</span>}
@@ -83,8 +83,8 @@ export function LivePanel({ snap, compact }: { snap: Snapshot; compact?: boolean
     <section className={compact ? 'panel live' : 'card live'}>
       {!compact && <h2>Live session</h2>}
       <p className="small muted">
-        {live.listening ? <>Listening{live.engine === 'claude' ? ' with Claude dictation' : ''}. When talk turns to a fight, a battle map appears here.</>
-          : <>Listen to the table and get battle maps the moment an encounter starts{claude ? ', designed by Claude' : ''}. Or upload a transcript of a recorded session.</>}
+        {live.listening ? <>Listening{live.engine === 'claude' ? ' with dictation' : ''}. When talk turns to a fight, a battle map appears here.</>
+          : <>Listen to the table and get battle maps the moment an encounter starts{claude ? ', designed to fit the scene' : ''}. Or upload a transcript of a recorded session.</>}
       </p>
       <div className="row wrap">
         {!live.listening

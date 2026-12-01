@@ -5,6 +5,7 @@ import App from './App';
 import { TvView } from './tv/TvView';
 import { isTvWindow } from './tv/tv';
 import { prepareSpeech } from './live/speech';
+import { SourceWindow, isSourceWindow } from './sources/SourceViewer';
 
 prepareSpeech();
 import '@fontsource/alegreya/latin-400.css';
@@ -24,7 +25,9 @@ if (navigator.storage?.persist) navigator.storage.persist().catch(() => undefine
 
 function Root() {
   const [tv, setTv] = useState(isTvWindow());
+  const [book] = useState(isSourceWindow());
   useEffect(() => { const f = () => setTv(isTvWindow()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  if (book) return <SourceWindow />;
   return tv ? <TvView /> : <App />;
 }
 

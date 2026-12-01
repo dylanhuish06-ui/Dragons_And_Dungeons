@@ -19,6 +19,8 @@ export class DnDDatabase extends Dexie {
   creatures!: Table<TableMap['creatures'], string>;
   spells!: Table<TableMap['spells'], string>;
   itemTemplates!: Table<TableMap['itemTemplates'], string>;
+  lore!: Table<TableMap['lore'], string>;
+  sourceDocs!: Table<TableMap['sourceDocs'], string>;
 
   constructor(name = 'dragons-and-dungeons') {
     super(name);
@@ -30,6 +32,7 @@ export class DnDDatabase extends Dexie {
       sessions: idx + ', number', events: idx + ', sessionNumber', notes: idx,
       creatures: idx, spells: idx, itemTemplates: idx,
     });
+    this.version(2).stores({ lore: idx + ', category', sourceDocs: idx });
   }
 }
 
@@ -37,7 +40,7 @@ export const db = new DnDDatabase();
 
 export const TABLES: TableName[] = [
   'campaigns', 'characters', 'npcs', 'items', 'locations', 'factions', 'quests', 'maps', 'scenes',
-  'tokens', 'encounters', 'sessions', 'events', 'notes', 'creatures', 'spells', 'itemTemplates',
+  'tokens', 'encounters', 'sessions', 'events', 'notes', 'creatures', 'spells', 'itemTemplates', 'lore', 'sourceDocs',
 ];
 
 export const uid = (): string =>
@@ -56,7 +59,7 @@ const DEFAULTS: { [K in TableName]: Omit<TableMap[K], keyof Base> } = {
   },
   npcs: { name: 'New NPC', role: '', race: '', attitude: 'neutral', status: 'alive', locationId: '', factionId: '', creatureTemplateId: '', secrets: '', notes: '' },
   items: { name: 'New item', itemTemplateId: '', ownerType: 'party', ownerId: '', magic: false, rarity: 'Common', attuned: false, requiresAttunement: false, identified: true, charges: 0, maxCharges: 0, notes: '' },
-  locations: { name: 'New location', kind: '', parentId: '', description: '', notes: '' },
+  locations: { name: 'New location', kind: '', parentId: '', description: '', notes: '', traits: [], atmosphere: '', climate: '', population: '', ruler: '', dangers: '' },
   factions: { name: 'New faction', goals: '', attitude: 'neutral', notes: '' },
   quests: { title: 'New quest', status: 'open', hook: '', nextStep: '', giverNpcId: '', notes: '', lastTouchedSession: 1 },
   maps: { name: 'New map', image: null, makerData: null, gridSize: 70, feetPerCell: 5, width: 1400, height: 1000, offsetX: 0, offsetY: 0, locationId: '' },
@@ -66,6 +69,8 @@ const DEFAULTS: { [K in TableName]: Omit<TableMap[K], keyof Base> } = {
   sessions: { number: 1, date: '', title: '', summary: '', xpAwarded: 0, lootNotes: '' },
   events: { sessionNumber: 1, when: 0, type: 'discovery', text: '' },
   notes: { title: 'New note', body: '' },
+  lore: { title: 'New entry', category: 'other', summary: '', body: '', common: '' },
+  sourceDocs: { name: 'Source', file: null, pageCount: 0, size: 0 },
   creatures: {
     name: 'New creature', size: 'Medium', type: 'humanoid', alignment: '', ac: 12, hp: 10, hitDice: '3d8', speed: '30 ft.',
     str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, proficiencies: '', resistances: '', immunities: '', vulnerabilities: '',
@@ -95,7 +100,29 @@ export async function patch<T extends TableName>(table: T, id: string, changes: 
 
 export async function remove(table: TableName, id: string): Promise<void> {
   if (table === 'scenes') await db.tokens.where('sceneId').equals(id).delete();
+  if (table === 'sessions') return removeSession(id);
   await (db[table] as unknown as Table<Base, string>).delete(id);
+}
+
+/**
+ * Deleting a session takes its log with it and winds the session counter back, so the next
+ * session you start fills the gap (delete session 3 of 3 and the next one is session 3 again).
+ */
+async function removeSession(id: string): Promise<void> {
+  const s = await db.sessions.get(id);
+  if (!s) return;
+  await db.transaction('rw', [db.sessions, db.events, db.campaigns], async () => {
+    await db.sessions.delete(id);
+    const rest = await db.sessions.where('campaignId').equals(s.campaignId).toArray();
+    if (!rest.some((r) => r.number === s.number)) {
+      await db.events.where('campaignId').equals(s.campaignId).filter((e) => e.sessionNumber === s.number).delete();
+    }
+    const c = await db.campaigns.get(s.campaignId);
+    if (!c) return;
+    const highest = rest.reduce((m, r) => Math.max(m, r.number), 0);
+    const next = Math.max(1, Math.min(c.currentSessionNumber, highest + 1));
+    if (next !== c.currentSessionNumber) await db.campaigns.update(c.id, { currentSessionNumber: next, updatedAt: Date.now() });
+  });
 }
 
 export async function deleteCampaign(campaignId: string): Promise<void> {

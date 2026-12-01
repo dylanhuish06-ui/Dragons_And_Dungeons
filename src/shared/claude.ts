@@ -21,12 +21,12 @@ export function sampleErrorText(e: unknown): string {
   const code = (e as SampleError)?.code;
   switch (code) {
     case 'not_granted': case 'sampling_disabled': case 'not_declared': case 'capability_disabled': case 'capability_removed':
-      return 'Claude isn\'t available to this app right now. Use "Copy for Claude" and paste it into a chat instead.';
+      return 'Writing isn\'t available here right now. Use "Copy request" and paste it into your AI chat instead.';
     case 'rate_limited': return 'You\'ve hit a usage limit. Try again in a little while, or copy the request into a chat.';
-    case 'session_expired': return 'Your Claude sign-in expired. Sign in again and retry.';
-    case 'prompt_too_large': return 'The campaign is too big to send in one go. Trim old notes, or use "Copy for Claude".';
-    case 'refused': return 'Claude declined that request. Try rewording it.';
+    case 'session_expired': return 'Your sign-in expired. Sign in again and retry.';
+    case 'prompt_too_large': return 'The campaign is too big to send in one go. Trim old notes, or use "Copy request".';
+    case 'refused': return 'That request was declined. Try rewording it.';
     case 'cancelled': return '';
-    default: return 'Something went wrong reaching Claude. Try again.';
+    default: return 'Something went wrong. Try again.';
   }
 }

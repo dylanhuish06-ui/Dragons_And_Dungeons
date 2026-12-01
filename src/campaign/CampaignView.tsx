@@ -8,12 +8,19 @@ import { RecordEditor, createRecord, EventComposer, EventRow } from './editors';
 import { prepSuggestions } from './prep';
 import { Icon, type IconName } from '../shared/icons';
 import { ImportPcModal } from '../import/ImportPcModal';
-import { ClaudePrep } from './ClaudePrep';
+import { SessionNotes } from './SessionNotes';
+import { relevance } from './relevance';
+import { pagesToRead } from './sourcePages';
+import { showSource } from '../sources/SourceViewer';
 import { RelevantView } from './RelevantView';
+import { WorldView } from './WorldView';
+import { SourcesView } from '../sources/SourcesView';
 
 const SECTION_TIPS: Record<string, string> = {
   relevant: 'What matters right now: where the party is, and the people, quests and items most likely to come up',
-  prep: 'Plan the next session: suggestions, Claude prep, quick log and the party at a glance',
+  world: 'The world at a glance: geography, history, peoples, factions, religion and magic, all searchable',
+  sources: 'Your PDFs: open any page, search them, and link pages to places, people and quests',
+  prep: 'Session summary: last time, where they are, threads to pull, who might show up, plus detailed notes from your source books',
   sessions: 'Each session with its recap and a timeline of what happened',
   characters: 'Player characters: stats, HP, inventory and attunement',
   npcs: 'Everyone the party meets, with secrets only you can see',
@@ -27,12 +34,12 @@ const SECTION_TIPS: Record<string, string> = {
 };
 
 const SECTIONS: { key: CampaignSection; label: string; icon: IconName }[] = [
-  { key: 'relevant', label: 'Right now', icon: 'eye' }, { key: 'prep', label: 'Prep', icon: 'compass' }, { key: 'sessions', label: 'Sessions', icon: 'scroll' },
+  { key: 'relevant', label: 'Right now', icon: 'eye' }, { key: 'world', label: 'World', icon: 'globe' }, { key: 'prep', label: 'Session summary', icon: 'compass' }, { key: 'sessions', label: 'Sessions', icon: 'scroll' },
   { key: 'characters', label: 'PCs', icon: 'shield' }, { key: 'npcs', label: 'NPCs', icon: 'user' },
   { key: 'quests', label: 'Quests', icon: 'quest' }, { key: 'items', label: 'Items', icon: 'gem' },
   { key: 'locations', label: 'Places', icon: 'pin' }, { key: 'factions', label: 'Factions', icon: 'flag' },
   { key: 'encounters', label: 'Encounters', icon: 'swords' }, { key: 'notes', label: 'Notes', icon: 'note' },
-  { key: 'search', label: 'Search', icon: 'search' },
+  { key: 'sources', label: 'Source books', icon: 'book' }, { key: 'search', label: 'Search', icon: 'search' },
 ];
 
 function subtitle(table: TableName, r: Record<string, unknown>, snap: Snapshot): string {
@@ -69,6 +76,8 @@ export function CampaignView({ snap }: { snap: Snapshot }) {
         {SECTIONS.map((s) => <button key={s.key} className={section === s.key ? 'active' : ''} onClick={() => openSection(s.key)} data-tip={SECTION_TIPS[s.key]}><Icon name={s.icon} /> <span>{s.label}</span></button>)}
       </nav>
       {section === 'relevant' && <RelevantView snap={snap} />}
+      {section === 'world' && <WorldView snap={snap} />}
+      {section === 'sources' && <SourcesView />}
       {section === 'prep' && <PrepView snap={snap} />}
       {section === 'search' && <SearchView snap={snap} />}
       {table && <ListDetail snap={snap} section={section} table={table} selId={selId} />}
@@ -94,7 +103,7 @@ function ListDetail({ snap, section, table, selId }: { snap: Snapshot; section: 
         {importing && <ImportPcModal snap={snap} onClose={() => setImporting(false)} onDone={(id) => { setImporting(false); openSection(section, id); }} />}
         {rows.length === 0 && <Empty>No {label.toLowerCase()} yet.</Empty>}
         {rows.map((r) => (
-          <button key={String(r.id)} className={'list-row' + (r.id === selId ? ' active' : '')} onClick={() => openSection(section, String(r.id))}>
+          <button key={String(r.id)} className={'list-row' + (r.id === selId ? ' active' : '')} onClick={() => openSection(section, String(r.id))} data-glance={`${table}:${r.id}`}>
             <b>{titleOf(table, r)}</b>
             <span className="muted small">{subtitle(table, r, snap)}</span>
           </button>
@@ -116,11 +125,18 @@ function PrepView({ snap }: { snap: Snapshot }) {
   const campaign = snap.campaigns[0];
   const current = campaign.currentSessionNumber;
   const suggestions = useMemo(() => prepSuggestions(snap), [snap]);
+  const rel = useMemo(() => relevance(snap), [snap]);
   const open = useApp((s) => s.openDrawer);
   const notify = useApp((s) => s.notify);
   const sessionRec = snap.sessions.find((s) => s.number === current);
-  const lastEvents = snap.events.filter((e) => e.sessionNumber === current).sort((a, b) => b.when - a.when);
-  const openQuests = snap.quests.filter((q) => q.status === 'open');
+  const prevRec = [...snap.sessions].filter((s) => s.number < current).sort((a, b) => b.number - a.number)[0];
+  const prevNo = prevRec?.number ?? current - 1;
+  const prevEvents = snap.events.filter((e) => e.sessionNumber === prevNo).sort((a, b) => a.when - b.when);
+  const nowEvents = snap.events.filter((e) => e.sessionNumber === current).sort((a, b) => b.when - a.when);
+  const L = rel.location;
+  const family = L ? new Set([L.id, L.parentId, ...snap.locations.filter((l) => l.parentId === L.id).map((l) => l.id)].filter(Boolean)) : new Set<string>();
+  const fights = snap.encounters.filter((e) => family.has(e.locationId));
+  const pages = useMemo(() => pagesToRead(snap).slice(0, 10), [snap]);
 
   const startSession = async () => {
     if (!sessionRec) await create('sessions', { campaignId: campaign.id, number: current, date: new Date().toISOString().slice(0, 10) });
@@ -133,47 +149,87 @@ function PrepView({ snap }: { snap: Snapshot }) {
 
   return (
     <div className="prep">
-      <ClaudePrep snap={snap} />
-      <section className="card">
-        <h2>Session {current}</h2>
+      <section className="card session-summary">
+        <h2>Session {current}{sessionRec?.title ? `: ${sessionRec.title}` : ''}</h2>
         <div className="row wrap">
           {!sessionRec && <Btn kind="primary" onClick={startSession}>Start session {current}</Btn>}
-          {sessionRec && <Btn onClick={() => open('sessions', sessionRec.id)}>Open session record</Btn>}
+          {sessionRec && <span className="badge">In progress · started {sessionRec.date}</span>}
+          {sessionRec && <Btn onClick={() => open('sessions', sessionRec.id)}>Session record</Btn>}
           {sessionRec && <Btn onClick={finishSession}>Finish session {current}</Btn>}
         </div>
+
+        <div className="summary-grid">
+          <div className="summary-block">
+            <h4>Last time{prevNo > 0 ? ` · session ${prevNo}` : ''}</h4>
+            {prevRec?.summary ? <MentionText text={prevRec.summary} />
+              : prevEvents.length ? <ul className="tight">{prevEvents.slice(-5).map((e) => <li key={e.id}><MentionText text={e.text} /></li>)}</ul>
+              : <p className="muted small">{current === 1 ? 'This is the first session.' : 'No recap or log for last session.'}</p>}
+          </div>
+
+          <div className="summary-block">
+            <h4>Where they are</h4>
+            {L ? <>
+              <button className="linkish" onClick={() => open('locations', L.id)} data-glance={`locations:${L.id}`}><b>{L.name}</b></button>{L.kind && <span className="muted small"> · {L.kind}</span>}
+              {!!L.traits?.length && <ul className="traits">{L.traits.slice(0, 3).map((t) => <li key={t}>{t}</li>)}</ul>}
+              {!L.traits?.length && L.description && <p className="small"><MentionText text={L.description} /></p>}
+            </> : <p className="muted small">Not set. Pick it in Right now.</p>}
+          </div>
+
+          <div className="summary-block">
+            <h4>Threads to pull</h4>
+            {rel.quests.length === 0 && <p className="muted small">No open quests.</p>}
+            {rel.quests.slice(0, 4).map(({ rec }) => (
+              <div key={rec.id} className="thread">
+                <button className="linkish" onClick={() => open('quests', rec.id)} data-glance={`quests:${rec.id}`}><b>{rec.title}</b></button>
+                {rec.nextStep && <div className="small"><span className="muted">Next:</span> <MentionText text={rec.nextStep} /></div>}
+              </div>
+            ))}
+          </div>
+
+          <div className="summary-block">
+            <h4>Likely to appear</h4>
+            {rel.npcs.length === 0 && <p className="muted small">Nobody stands out yet.</p>}
+            <div className="chips">{rel.npcs.slice(0, 6).map(({ rec }) => <button key={rec.id} className={`chip chip-npc att-${rec.attitude}`} onClick={() => open('npcs', rec.id)} data-glance={`npcs:${rec.id}`}>{rec.name}</button>)}</div>
+            {fights.length > 0 && <>
+              <h4>Ready to run here</h4>
+              <div className="chips">{fights.slice(0, 6).map((e) => <button key={e.id} className="chip" onClick={() => open('encounters', e.id)} data-glance={`encounters:${e.id}`}>{e.name}</button>)}</div>
+            </>}
+          </div>
+        </div>
+
+        {pages.length > 0 && (
+          <div className="row wrap pages-open">
+            <span className="small muted"><Icon name="book" size={14} /> Pages to have open:</span>
+            {pages.map((p) => <button key={p.ref.doc + p.ref.page} className="page-chip-mini" onClick={() => showSource({ doc: p.ref.doc, page: p.ref.page })} data-tip={`${p.ref.doc}, for ${p.why}`}>p.{p.ref.page}</button>)}
+          </div>
+        )}
+
         <h4>Quick log</h4>
         <EventComposer snap={snap} sessionNumber={current} />
-        <div className="timeline">{lastEvents.slice(0, 6).map((e) => <EventRow key={e.id} e={e} snap={snap} />)}</div>
+        <div className="timeline">{nowEvents.slice(0, 6).map((e) => <EventRow key={e.id} e={e} snap={snap} />)}</div>
       </section>
 
-      <section className="card">
-        <h2>Prep for next time</h2>
-        {suggestions.length === 0 && <p className="muted">Nothing flagged. Add quests, NPCs and session events and suggestions will appear here.</p>}
-        <ul className="suggestions">
-          {suggestions.map((s, i) => (
-            <li key={i} className={`sug sug-${s.kind}`}>
-              {s.ref ? <button className="linkish" onClick={() => open(s.ref!.table, s.ref!.id)}>{s.text}</button> : s.text}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <SessionNotes snap={snap} />
 
-      <section className="card">
-        <h2>Open quests ({openQuests.length})</h2>
-        {openQuests.map((q) => (
-          <div key={q.id} className="quest-line">
-            <button className="linkish" onClick={() => open('quests', q.id)}><b>{q.title}</b></button>
-            {q.nextStep && <div className="small"><span className="muted">Next:</span> <MentionText text={q.nextStep} /></div>}
-          </div>
-        ))}
-      </section>
+      {suggestions.length > 0 && (
+        <section className="card">
+          <h2>Loose ends</h2>
+          <ul className="suggestions">
+            {suggestions.map((s, i) => (
+              <li key={i} className={`sug sug-${s.kind}`}>
+                {s.ref ? <button className="linkish" onClick={() => open(s.ref!.table, s.ref!.id)} data-glance={`${s.ref.table}:${s.ref.id}`}>{s.text}</button> : s.text}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card">
         <h2>Party</h2>
         {snap.characters.length === 0 && <p className="muted">No PCs yet.</p>}
         <div className="party">
           {snap.characters.map((c) => (
-            <button key={c.id} className="pc-chip" onClick={() => open('characters', c.id)} style={{ borderColor: c.color }}>
+            <button key={c.id} className="pc-chip" onClick={() => open('characters', c.id)} style={{ borderColor: c.color }} data-glance={`characters:${c.id}`}>
               <b>{c.name}</b>
               <span className="small">{c.className} {c.level} · AC {c.ac}</span>
               <span className="hpbar"><i style={{ width: `${Math.max(0, Math.min(100, (c.hp / Math.max(1, c.maxHp)) * 100))}%` }} /></span>
@@ -196,7 +252,7 @@ function SearchView({ snap }: { snap: Snapshot }) {
       <input autoFocus placeholder="Search everything in this campaign…" value={q} onChange={(e) => setQ(e.target.value)} />
       {q && hits.length === 0 && <Empty>No matches.</Empty>}
       {hits.map((h) => (
-        <button key={h.table + h.id} className="list-row" onClick={() => (h.table === 'scenes' ? openScene(h.id) : open(h.table, h.id))}>
+        <button key={h.table + h.id} className="list-row" data-glance={`${h.table}:${h.id}`} onClick={() => (h.table === 'scenes' ? openScene(h.id) : open(h.table, h.id))}>
           <b>{h.title}</b><span className="muted small">{h.table} · {h.snippet}</span>
         </button>
       ))}

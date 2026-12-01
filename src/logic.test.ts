@@ -75,7 +75,7 @@ describe('mentions', () => {
 });
 
 function emptySnap(): Snapshot {
-  return { campaigns: [], characters: [], npcs: [], items: [], locations: [], factions: [], quests: [], maps: [], scenes: [], tokens: [], encounters: [], sessions: [], events: [], notes: [], creatures: [], spells: [], itemTemplates: [] };
+  return { campaigns: [], characters: [], npcs: [], items: [], locations: [], factions: [], quests: [], maps: [], scenes: [], tokens: [], encounters: [], sessions: [], events: [], notes: [], creatures: [], spells: [], itemTemplates: [], lore: [], sourceDocs: [] };
 }
 
 describe('prep suggestions', () => {
